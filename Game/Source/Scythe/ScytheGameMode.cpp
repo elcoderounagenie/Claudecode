@@ -1,6 +1,7 @@
 #include "ScytheGameMode.h"
 #include "ScytheCharacter.h"
 #include "ScythePlayerController.h"
+#include "StoneMaw.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -29,6 +30,7 @@ void AScytheGameMode::StartPlay()
 {
 	BuildCourtyard();
 	BuildSunset();
+	GetWorld()->SpawnActor<AStoneMaw>(FVector(700, 0, 256), FRotator(0, 180, 0));
 	Super::StartPlay();
 }
 
