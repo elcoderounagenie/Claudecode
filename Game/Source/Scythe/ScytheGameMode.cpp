@@ -34,7 +34,7 @@ void AScytheGameMode::StartPlay()
 
 void AScytheGameMode::RestartPlayer(AController* NewPlayer)
 {
-	// The level is empty, so there is no PlayerStart: spawn facing away from the gate side.
+	// The level is empty, so there is no PlayerStart: spawn opposite the gate, facing it.
 	RestartPlayerAtTransform(NewPlayer, FTransform(FRotator::ZeroRotator, FVector(-1200.f, 0.f, 120.f)));
 }
 

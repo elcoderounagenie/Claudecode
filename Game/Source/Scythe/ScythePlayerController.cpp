@@ -52,10 +52,7 @@ void AScythePlayerController::ToggleDebugMenu()
 			.OnClicked_Lambda([Action]() { Action(); return FReply::Handled(); })
 		];
 	};
-	AddButton(TEXT("Restart"), [this]()
-	{
-		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
-	});
+	AddButton(TEXT("Restart"), [this]() { RestartLevel(); });
 	AddButton(TEXT("Toggle slow motion"), [this]()
 	{
 		const bool bSlow = UGameplayStatics::GetGlobalTimeDilation(this) < 1.f;
