@@ -37,4 +37,4 @@ If a part runs over budget, stop and simplify. Placeholders that play beat unfin
 
 Files for each chat: tasks/part-1.md ... tasks/part-6.md.
 - Part 2 (code written, not yet built): C++ project in Game/ (courtyard, camera, WASD/mouse, Tab menu). Open Game/Scythe.uproject in UE 5.8, let it build, press Play.
-- Part 5 (assets done, not yet run in Unreal): Lyra, scythe and Stone Maw with 15 clips from art/build_models.py, FBX in Game/Art, auto-imported on editor start; mouse/Space play her clips, Stone Maw cycles his. Bones "scythe" and "scythe_tip" are for hit checks in Part 3; Part 4 should build on AStoneMaw.
+- Part 5 (assets done, not yet run in Unreal): anime Lyra (long hair, dress, scythe) and rocky Stone Maw with 15 clips from art/build_models.py; files in Game/Art are auto-imported on editor start. Mouse/Space play her clips, Stone Maw cycles his. Bones "scythe" and "scythe_tip" are for hit checks in Part 3; Part 4 should build on AStoneMaw.
