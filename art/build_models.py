@@ -406,8 +406,8 @@ LYRA_ANIMS = {
         (36, dict(chest_r=(0, 33, 0))), (48, READY)),
     # low forward dash; the game moves her
     "Dodge": keyed(L_READY, (0, {}),
-        (5, swing((16, -4, 116), (-0.55, -0.45, 0.7), (-0.5, 0.2, 0.3), pelvis=(6, 0, -38), pelvis_r=(0, 24, 10), chest_r=(0, 30, 12), head_r=(0, -42, -18), foot_l=(38, 2, 4), foot_r=(-48, -4, 12), foot_l_r=(-8, 0), foot_r_r=(55, 0))),
-        (11, dict(pelvis=(10, 0, -42), foot_l=(30, 2, 0), foot_l_r=(0, 0))), (18, READY)),
+        (5, swing((16, -4, 116), (-0.55, -0.45, 0.7), (-0.5, 0.2, 0.3), pelvis=(10, 0, -27), pelvis_r=(0, 24, 10), chest_r=(0, 30, 12), head_r=(0, -42, -18), foot_l=(46, 2, 4), foot_r=(-48, -4, 12), foot_l_r=(-8, 0), foot_r_r=(55, 0))),
+        (11, dict(pelvis=(14, 0, -30), foot_l=(42, 2, 0), foot_l_r=(0, 0))), (18, READY)),
 }
 
 for name, speed in (("Run", 1), ("CombatRun", 1), ("Idle", .1), ("CombatIdle", .1), ("Dodge", .8)): LYRA_ANIMS[name] = (*LYRA_ANIMS[name], speed)
