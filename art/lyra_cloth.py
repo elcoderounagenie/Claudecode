@@ -49,7 +49,7 @@ class Cloth:
     def targets(self, ch, D):
         """Where the points want to be: half following the body, half hanging straight down."""
         M = D[ch["parent"]]; R = M.to_3x3(); fwd = R @ V((1, 0, 0))
-        level = Matrix.Rotation(math.atan2(fwd.y, fwd.x), 3, "Z"); hang = .35 if ch["skirt"] else .8
+        level = Matrix.Rotation(math.atan2(fwd.y, fwd.x), 3, "Z"); hang = .35 if ch["skirt"] else .4
         root = M @ ch["rest"][0]; out = [root]
         for a, b in zip(ch["rest"], ch["rest"][1:]):
             d = b - a; out.append(out[-1] + ((R @ d) * (1 - hang) + (level @ d) * hang).normalized() * d.length)
@@ -57,14 +57,14 @@ class Cloth:
 
     def solids(self, D):
         at = lambda b, j=None: D[b] @ self.s.h(j or b)
-        body = [(at("pelvis"), at("chest"), 12.5), (at("chest"), at("chest", "head") - (at("chest", "head") - at("chest")) * .25, 12.5)]
-        shoulders = [(at("upperarm_l"), at("upperarm_r"), 7.5)]
+        hips, waist, neck = at("pelvis"), at("chest"), at("chest", "head")
+        body = [(hips, 13)] + [(waist.lerp(neck, t), 11.5) for t in (0, .2, .4, .6, .75)]
         legs = []
         for s in "lr":
             hip, knee, foot = at(f"thigh_{s}"), at(f"shin_{s}"), at(f"foot_{s}")
-            legs += [(hip.lerp(knee, t), 12 + 3 * t) for t in (.45, .6, .75, .9, 1.0)] + [(knee.lerp(foot, t), 13) for t in (.15, .3, .45)]
-        skull = D["head"] @ (self.s.h("head") + V((2, 0, 14)))
-        return body + shoulders + [(skull, skull + V((0, 0, .1)), 11.5)], legs
+            d = (knee - hip).normalized(); lift = max(0, d.z + .75) * 7  # more room over a raised knee, none when standing
+            legs += [(hip.lerp(knee, t), 12 + (3 + lift) * t) for t in (.3, .45, .6, .75, .9, 1.0)] + [(knee.lerp(foot, t), 13 + lift * (1 - t)) for t in (.15, .3, .45)]
+        return body, legs
 
     def step(self, D, wind, freedom=1.0):
         """freedom 1..0 limits how far points may drift; it closes at the end of a clip."""
@@ -72,7 +72,8 @@ class Cloth:
         for ch in self.chains:
             goal = self.targets(ch, D)
             if ch["p"] is None: ch["p"] = [g.copy() for g in goal]; ch["v"] = [V() for _ in goal]
-            if ch["skirt"]: ch["out"] = (D["pelvis"].to_3x3() @ (ch["rest"][-1] - V((0, 0, ch["rest"][-1].z)))).normalized()
+            if not ch["skirt"]: ch["out"] = D["chest"].to_3x3() @ V((1 if ch["rest"][0].x > 0 else -1, 0, 0))
+            else: ch["out"] = (D["pelvis"].to_3x3() @ (ch["rest"][-1] - V((0, 0, ch["rest"][-1].z)))).normalized()
             ch["from"], ch["goal"] = ch.get("goal", goal), goal
         for n in range(self.STEPS):
             self.time += dt; u = (n + 1) / self.STEPS
@@ -86,18 +87,15 @@ class Cloth:
                     v[k] = (v[k] + ((want - p[k]) * stiff + gust) * dt) * math.exp(-9 * dt); p[k] = p[k] + v[k] * dt
                     drift = p[k] - want; most = (32 if ch["skirt"] else 34) * t * freedom + .01
                     if drift.length > most: p[k] = want + drift.normalized() * most
-                    if ch["skirt"]:  # the cloth slides outwards over a leg, never sideways around it
-                        out = ch["out"]
-                        for t2 in ((.5, 1) if k > 1 else (1,)):
-                            m = p[k - 1].lerp(p[k], t2); push = 0
-                            for c, r in legs:
-                                ahead = (c - m).dot(out); side = (c - m).length_squared - ahead * ahead
-                                if side < r * r: push = max(push, ahead + math.sqrt(r * r - side))
-                            p[k] = p[k] + out * (push / t2)
-                    else:
-                        for a, b, r in body:
-                            ab = b - a; q = a + ab * max(0, min(1, (p[k] - a).dot(ab) / ab.length_squared)); d = p[k] - q
-                            if d.length < r: p[k] = q + d.normalized() * r
+                    # cloth and hair slide outwards over the body, never sideways around it or through it
+                    out = ch["out"]
+                    for t2 in (.5, 1, .75) * 3:
+                        m = p[k - 1].lerp(p[k], t2); push = 0
+                        for c, r in (legs if ch["skirt"] else body):
+                            ahead = (c - m).dot(out); side = (c - m).length_squared - ahead * ahead
+                            if side < r * r: push = max(push, ahead + math.sqrt(r * r - side))
+                        p[k] = p[k] + out * (push / t2)
+                        d = p[k] - p[k - 1]; p[k] = p[k - 1] + d.normalized() * (ch["rest"][k] - ch["rest"][k - 1]).length
                     d = p[k] - p[k - 1]; p[k] = p[k - 1] + d.normalized() * (ch["rest"][k] - ch["rest"][k - 1]).length
                     v[k] = (p[k] - old) / dt
                     if v[k].length > 900: v[k] = v[k].normalized() * 900

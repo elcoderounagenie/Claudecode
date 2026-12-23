@@ -207,7 +207,7 @@ class Lyra:
 
     def lock(self, name, path, half, thick, W, mat="Hair", v=(0, 1), facing=None):
         """One strand of hair: a lens-shaped tube along a smooth path, ending in a point."""
-        path = np.asarray(path, float); n = len(path); t = np.linspace(0, 1, 26)
+        path = np.asarray(path, float); n = len(path); t = np.linspace(0, 1, 17)
         k = np.linspace(0, 1, n); pts = np.stack([smooth(k, path[:, a], t) for a in range(3)], 1)
         d = np.gradient(pts, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True)
         out = pts - np.array([self.hx - .5, 0, 0]) if facing is None else np.broadcast_to(facing, pts.shape).astype(float)
@@ -215,7 +215,7 @@ class Lyra:
         out[:, 2] = np.clip((pts[:, 2] - self.chin - 12) * .8, 0, 9)
         side = np.cross(d, out); side /= np.linalg.norm(side, axis=1, keepdims=True); up = np.cross(side, d)
         width = half * np.minimum(1, .45 + 2.4 * t) * np.clip((1 - t) / .42, 0, 1) ** .62 + .02
-        a = np.linspace(0, 2 * np.pi, 9)[:-1]
+        a = np.linspace(0, 2 * np.pi, 7)[:-1]
         P = pts[:, None] + side[:, None] * (np.cos(a) * width[:, None])[..., None] + up[:, None] * (np.sin(a) * thick * (width / half)[:, None])[..., None]
         uv = np.stack(np.broadcast_arrays((np.cos(a) * .5 + .5)[None] * .3 + (crc32(name.encode()) % 7) * .1, (v[0] + (v[1] - v[0]) * t)[:, None]), 2)
         if callable(W): W = W(P)
@@ -271,7 +271,7 @@ class Lyra:
         parts.append(self.ball(at + place(np.array([[.16 * size, 0, 0]]))[0] - at, size * np.array([.17, .17, .19]), bone, "Gold" if gem else mat))
         return parts
 
-    def ball(self, at, size, bone, mat, n=14):
+    def ball(self, at, size, bone, mat, n=10):
         a, b = np.meshgrid(np.linspace(0, 2 * np.pi, n + 1)[:-1], np.linspace(.02, np.pi - .02, n))
         return self.tidy(self.grid("Ball", np.stack([np.sin(b) * np.cos(a), np.sin(b) * np.sin(a), np.cos(b)], 2) * size + np.array(at), bone, mat))
 
@@ -283,7 +283,7 @@ class Lyra:
         P = [p + d * t + ((r * (1 + ruff * depth * np.cos(a * pleats)))[:, None]) * (np.cos(a)[:, None] * e + np.sin(a)[:, None] * f) for t, r, ruff in rows]
         return self.tidy(self.grid("Around", P, W(np.array(P)) if callable(W) else W, mat))
 
-    def skirt(self, rows, mat, pleats, depth, phase=0.0, n=192):
+    def skirt(self, rows, mat, pleats, depth, phase=0.0, n=144):
         """rows: (height, x radius, y radius, ruffle)."""
         a = np.linspace(0, 2 * np.pi, n + 1)[:-1]; P = []
         for z, rx, ry, ruff in rows:
@@ -309,7 +309,7 @@ class Lyra:
                        relax=lambda p: abs(p.y) < 15 and p.x > 2 and 104 < p.z < neck - 6, tile=1, wrinkle=.12))
         # three layers: teal skirt with a gold line, white ruffle, petticoat
         w, hem = W[2], 54.0; rx, ry = W[1] - .6, W[3] + .1
-        def rows(z0, z1, grow, ruff, n=14, tuck=0):
+        def rows(z0, z1, grow, ruff, n=9, tuck=0):
             return [(z0 + (z1 - z0) * t, rx - tuck + grow * t ** .72, ry - tuck + (grow - 3) * t ** .72, ruff * min(1, t * 2.2)) for t in np.linspace(0, 1, n)]
         parts += [self.skirt(rows(w, hem + 7, 24, 1), "Dress", 20, .055), self.skirt([(z, a + .25, b + .25, r) for z, a, b, r in rows(w, hem + 7, 24, 1)[-2:]], "Gold", 20, .055),
                   self.skirt(rows(w - 3, hem, 22, 1, tuck=1.6), "White", 36, .05, .8), self.skirt(rows(w - 3, hem + 3, 17.6, 1, tuck=1.6), "White", 28, .07, 2)]
@@ -386,7 +386,7 @@ class Lyra:
         """Anime ink line: a slightly larger inside-out copy that only shows around the edges."""
         copies = []
         for o in parts:
-            if o.name.startswith("Head"): continue
+            if o.name.startswith(("Head", "Shorts", "Ball")): continue  # hidden or too small to need ink
             q = o.copy(); q.data = o.data.copy(); bpy.context.scene.collection.objects.link(q)
             normals = [v.normal.copy() for v in q.data.vertices]
             for v, n in zip(q.data.vertices, normals): v.co += n * width
