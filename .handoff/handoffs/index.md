@@ -1,0 +1,1 @@
+2026-12-23T21:27:12.690Z | scythe game, unreal, lyra, stone maw, mac build | Goal: small Unreal game, anime-style adult heroine Lyra with scythe vs monster Stone Maw. Intent: user wants playable fi | 2026-12-23/handoff-2026-12-23T21-27-12-690Z.md
