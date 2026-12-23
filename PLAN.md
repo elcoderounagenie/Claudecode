@@ -37,3 +37,4 @@ If a part runs over budget, stop and simplify. Placeholders that play beat unfin
 
 Files for each chat: tasks/part-1.md ... tasks/part-6.md.
 - Part 2 (code written, not yet built): C++ project in Game/ (courtyard, camera, WASD/mouse, Tab menu). Open Game/Scythe.uproject in UE 5.8, let it build, press Play.
+- Part 3 (code written, not yet built): scythe, 20/20/35 combo, heavy 50, dodge, health bars, training dummy, invincibility and hit zones in the Tab menu.

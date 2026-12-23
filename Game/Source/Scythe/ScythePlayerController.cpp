@@ -1,4 +1,5 @@
 #include "ScythePlayerController.h"
+#include "ScytheCharacter.h"
 #include "Components/InputComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -59,6 +60,19 @@ void AScythePlayerController::ToggleDebugMenu()
 		UGameplayStatics::SetGlobalTimeDilation(this, bSlow ? 1.f : 0.25f);
 	});
 	AddButton(TEXT("Toggle FPS"), [this]() { ConsoleCommand(TEXT("stat fps")); });
+	AddButton(TEXT("Toggle invincibility"), [this]()
+	{
+		if (AScytheCharacter* Lyra = Cast<AScytheCharacter>(GetPawn())) Lyra->bInvincible = !Lyra->bInvincible;
+	});
+	AddButton(TEXT("Toggle hit zones"), [this]()
+	{
+		if (AScytheCharacter* Lyra = Cast<AScytheCharacter>(GetPawn())) Lyra->bShowHitZones = !Lyra->bShowHitZones;
+	});
+	// Nothing attacks the player before Part 4, so this is how to test health and invincibility.
+	AddButton(TEXT("Hurt player (10)"), [this]()
+	{
+		UGameplayStatics::ApplyDamage(GetPawn(), 10.f, nullptr, nullptr, nullptr);
+	});
 
 	SAssignNew(DebugMenu, SBox)
 	.HAlign(HAlign_Left)

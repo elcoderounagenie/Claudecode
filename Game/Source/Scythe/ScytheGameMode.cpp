@@ -1,6 +1,8 @@
 #include "ScytheGameMode.h"
 #include "ScytheCharacter.h"
+#include "ScytheHUD.h"
 #include "ScythePlayerController.h"
+#include "TrainingDummy.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -18,6 +20,7 @@ AScytheGameMode::AScytheGameMode()
 {
 	DefaultPawnClass = AScytheCharacter::StaticClass();
 	PlayerControllerClass = AScythePlayerController::StaticClass();
+	HUDClass = AScytheHUD::StaticClass();
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeAsset(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderAsset(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -29,6 +32,7 @@ void AScytheGameMode::StartPlay()
 {
 	BuildCourtyard();
 	BuildSunset();
+	GetWorld()->SpawnActor<ATrainingDummy>(FVector(0, 0, 96), FRotator::ZeroRotator);
 	Super::StartPlay();
 }
 
