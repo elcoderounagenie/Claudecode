@@ -16,9 +16,11 @@ public:
 	virtual void RestartPlayer(AController* NewPlayer) override;
 
 private:
-	void Shape(UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& Scale, const FLinearColor& Color);
+	AActor* Shape(UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& Scale, const FLinearColor& Color);
 	void BuildCourtyard();
 	void BuildSunset();
+
+	UPROPERTY() TArray<TObjectPtr<AActor>> GateBars;
 
 	UPROPERTY() TObjectPtr<UStaticMesh> Cube;
 	UPROPERTY() TObjectPtr<UStaticMesh> Cylinder;

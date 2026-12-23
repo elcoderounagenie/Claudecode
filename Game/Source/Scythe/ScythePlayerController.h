@@ -6,11 +6,14 @@
 
 class SWidget;
 
-/** Owns the Tab debug menu (not available in Shipping builds). */
+/** Owns the end screen and the Tab debug menu (not available in Shipping builds). */
 UCLASS()
 class AScythePlayerController : public APlayerController
 {
 	GENERATED_BODY()
+
+public:
+	void ShowEndScreen(bool bVictory);
 
 protected:
 	virtual void BeginPlay() override;
@@ -21,5 +24,8 @@ private:
 	void ToggleDebugMenu();
 	void CloseDebugMenu();
 
+	void ShowCursor();
+
 	TSharedPtr<SWidget> DebugMenu;
+	TSharedPtr<SWidget> EndScreen;
 };

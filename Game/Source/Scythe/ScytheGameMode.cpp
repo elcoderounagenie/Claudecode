@@ -1,5 +1,7 @@
 #include "ScytheGameMode.h"
+#include "FightDirector.h"
 #include "ScytheCharacter.h"
+#include "ScytheHUD.h"
 #include "ScythePlayerController.h"
 #include "StoneMaw.h"
 #include "Components/DirectionalLightComponent.h"
@@ -19,6 +21,7 @@ AScytheGameMode::AScytheGameMode()
 {
 	DefaultPawnClass = AScytheCharacter::StaticClass();
 	PlayerControllerClass = AScythePlayerController::StaticClass();
+	HUDClass = AScytheHUD::StaticClass();
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeAsset(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderAsset(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
@@ -30,7 +33,10 @@ void AScytheGameMode::StartPlay()
 {
 	BuildCourtyard();
 	BuildSunset();
-	GetWorld()->SpawnActor<AStoneMaw>(FVector(700, 0, 256), FRotator(0, 180, 0));
+	AStoneMaw* Maw = GetWorld()->SpawnActor<AStoneMaw>(FVector(700, 0, 256), FRotator(0, 180, 0));
+	TArray<AActor*> Bars;
+	for (AActor* Bar : GateBars) Bars.Add(Bar);
+	GetWorld()->SpawnActor<AFightDirector>()->Setup(Maw, Bars);
 	Super::StartPlay();
 }
 
@@ -40,7 +46,7 @@ void AScytheGameMode::RestartPlayer(AController* NewPlayer)
 	RestartPlayerAtTransform(NewPlayer, FTransform(FRotator::ZeroRotator, FVector(-1200.f, 0.f, 120.f)));
 }
 
-void AScytheGameMode::Shape(UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& Scale, const FLinearColor& Color)
+AActor* AScytheGameMode::Shape(UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& Scale, const FLinearColor& Color)
 {
 	AStaticMeshActor* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(Location, Rotation);
 	UStaticMeshComponent* Component = Actor->GetStaticMeshComponent();
@@ -48,6 +54,7 @@ void AScytheGameMode::Shape(UStaticMesh* Mesh, const FVector& Location, const FR
 	Component->SetStaticMesh(Mesh);
 	Actor->SetActorScale3D(Scale);
 	Component->CreateAndSetMaterialInstanceDynamic(0)->SetVectorParameterValue(TEXT("Color"), Color);
+	return Actor;
 }
 
 void AScytheGameMode::BuildCourtyard()
@@ -80,7 +87,7 @@ void AScytheGameMode::BuildCourtyard()
 		}
 	}
 
-	// Gate at +X: two towers, a lintel and closed iron bars.
+	// Gate at +X: two towers, a lintel and iron bars. The fight director opens and closes the bars.
 	const float X = CourtyardRadius;
 	for (const float Y : { -230.f, 230.f })
 	{
@@ -89,7 +96,7 @@ void AScytheGameMode::BuildCourtyard()
 	Shape(Cube, FVector(X, 0, 530), FRotator::ZeroRotator, FVector(1.2f, 4.0f, 0.8f), Stone);
 	for (int32 i = -3; i <= 3; ++i)
 	{
-		Shape(Cylinder, FVector(X, i * 50.f, 245), FRotator::ZeroRotator, FVector(0.14f, 0.14f, 4.9f), Iron);
+		GateBars.Add(Shape(Cylinder, FVector(X, i * 50.f, 245), FRotator::ZeroRotator, FVector(0.14f, 0.14f, 4.9f), Iron));
 	}
 }
 
