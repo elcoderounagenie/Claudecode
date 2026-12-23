@@ -1,0 +1,34 @@
+# Game plan: anime heroine vs. monster (Unreal Engine + Blender)
+
+## Scope (keep it this small)
+One arena, one original adult anime-style heroine, one monster boss.
+Move, attack, dodge, two health bars, win/lose screen. Nothing else in v1.
+
+## Token rules
+- Goal: whole project within 10% of usage. The split below is a target, not a guarantee.
+- One part = one new chat. Check usage before and after each part.
+- No swarms or subagents. Use a smaller model (Sonnet) by default.
+- Disable plugins/connectors you don't need: each one adds to every chat.
+- Start each chat with: "Read PLAN.md, do Part N only, then update Progress. Be brief."
+- Run the chats in Claude Code on your own computer (Unreal and Blender are there).
+
+## Setup (MCPs)
+- Unreal: Epic's built-in "Unreal MCP" plugin (UE 5.8, experimental).
+- Blender: one Blender MCP server (official Blender Lab one, or community ahujasid/blender-mcp).
+- Obsidian: no MCP needed, the vault is a folder of Markdown files.
+
+## Parts
+| # | Part | Done when | Budget |
+|---|------|-----------|--------|
+| 1 | Read vault, write 1-page design (docs/design.md); connect both MCPs | Both MCPs respond | 1% |
+| 2 | Unreal Third Person template, arena, camera, controls (placeholder shapes) | You can move in the arena | 1.5% |
+| 3 | Attack, dodge, health for player | Attack hits a dummy | 1.5% |
+| 4 | Monster: chase, attack, health, death; win/lose screen | Full fight works with placeholders | 2% |
+| 5 | Models in Blender (reuse a free rigged base if license allows), export FBX | Both models move in Unreal | 2% |
+| 6 | Effects, sound, bug fixes, package the build | Playable .exe | 1% |
+| - | Reserve | | 1% |
+
+If a part runs over budget, stop and simplify. Placeholders that play beat unfinished art.
+
+## Progress
+(each chat adds one line here)
