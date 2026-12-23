@@ -36,3 +36,4 @@ If a part runs over budget, stop and simplify. Placeholders that play beat unfin
   Still open: confirm Blender and UE 5.8 are installed, check the graphics card, connect both MCPs.
 
 Files for each chat: tasks/part-1.md ... tasks/part-6.md.
+- Part 2 (code written, not yet built): C++ project in Game/ (courtyard, camera, WASD/mouse, Tab menu). Open Game/Scythe.uproject in UE 5.8, let it build, press Play.
