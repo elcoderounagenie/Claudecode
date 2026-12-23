@@ -34,5 +34,10 @@ If a part runs over budget, stop and simplify. Placeholders that play beat unfin
 (each chat adds one line here)
 - Part 1 (partly done): vault checked by keyword, design written in docs/design.md.
   Still open: confirm Blender and UE 5.8 are installed, check the graphics card, connect both MCPs.
+- Part 1 (still open): cloud session has no Unreal/Blender/Xcode, so versions and MCPs are unchecked; run setup on the Mac.
 
 Files for each chat: tasks/part-1.md ... tasks/part-6.md.
+- Part 2 (code written, not yet built): C++ project in Game/ (courtyard, camera, WASD/mouse, Tab menu). Open Game/Scythe.uproject in UE 5.8, let it build, press Play.
+- Part 3 (code written, not yet built): LyraCombat plugin in Game/Plugins (chosen over the first version, which is removed): scythe, 20/20/35 combo, heavy 50, dodge, health bar. Wired to Lyra's clips, the Tab menu and the Part 4 fight; see its README.
+- Part 5 (assets done, not yet run in Unreal): anime Lyra (long hair, dress, scythe) and rocky Stone Maw with 15 clips from art/build_models.py; files in Game/Art are auto-imported on editor start. Mouse/Space play her clips, Stone Maw cycles his. Bones "scythe" and "scythe_tip" are for hit checks in Part 3; Part 4 should build on AStoneMaw.
+- Part 4 (code written, not yet built): Stone Maw AI (paw 15, dash 20, slam 30, faster below 50%), boss bar, subtitles, closing gate, win/lose screens with Restart, two debug buttons. Parts 2, 3 and 5 are merged on this branch; the training dummy is no longer spawned.

@@ -1,0 +1,134 @@
+{
+ "Skin": {
+  "color": [
+   0.93,
+   0.66,
+   0.56
+  ],
+  "rough": 0.8,
+  "flat": 0.3
+ },
+ "Face": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.8,
+  "base": "T_Face.png",
+  "flat": 0.3
+ },
+ "Hair": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.5,
+  "base": "T_Hair.png",
+  "flat": 0.28
+ },
+ "Ink": {
+  "color": [
+   0.035,
+   0.025,
+   0.05
+  ],
+  "rough": 1,
+  "flat": 0.6,
+  "culled": true
+ },
+ "Dress": {
+  "color": [
+   0.03,
+   0.42,
+   0.47
+  ],
+  "rough": 0.75,
+  "flat": 0.22
+ },
+ "White": {
+  "color": [
+   0.86,
+   0.86,
+   0.9
+  ],
+  "rough": 0.8,
+  "flat": 0.22
+ },
+ "Sash": {
+  "color": [
+   0.035,
+   0.05,
+   0.16
+  ],
+  "rough": 0.6,
+  "flat": 0.22
+ },
+ "Gold": {
+  "color": [
+   0.85,
+   0.55,
+   0.16
+  ],
+  "rough": 0.35,
+  "metal": 0.6,
+  "flat": 0.15
+ },
+ "Boot": {
+  "color": [
+   0.03,
+   0.03,
+   0.055
+  ],
+  "rough": 0.4,
+  "flat": 0.15
+ },
+ "Metal": {
+  "color": [
+   0.55,
+   0.56,
+   0.58
+  ],
+  "rough": 0.28,
+  "metal": 1
+ },
+ "Shaft": {
+  "color": [
+   0.03,
+   0.022,
+   0.02
+  ],
+  "rough": 0.45
+ },
+ "Blade": {
+  "color": [
+   0.42,
+   0.46,
+   0.5
+  ],
+  "rough": 0.22,
+  "metal": 1
+ },
+ "Glow": {
+  "color": [
+   0.03,
+   0.75,
+   0.8
+  ],
+  "rough": 0.4,
+  "glow": 6
+ },
+ "Stone": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.88,
+  "base": "T_Maw.jpg",
+  "normal": "T_Maw_N.png",
+  "emissive": "T_Maw_E.jpg",
+  "glow": 5
+ }
+}

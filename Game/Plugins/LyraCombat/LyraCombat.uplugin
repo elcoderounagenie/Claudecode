@@ -1,0 +1,13 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1",
+	"FriendlyName": "Lyra Combat",
+	"Description": "Scythe combo, dodge, health and training dummy (Part 3).",
+	"Category": "Gameplay",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"Modules": [
+		{ "Name": "LyraCombat", "Type": "Runtime", "LoadingPhase": "Default" }
+	]
+}
