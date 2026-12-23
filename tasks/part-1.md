@@ -7,8 +7,8 @@
 1. Проверь версии Unreal, Blender, Xcode и macOS.
 2. Создай вместе со мной проект MonsterFight (Games, Third Person, Blueprint) в папке репозитория.
 3. Unreal: включи плагин Unreal MCP, перезапусти редактор, сгенерируй конфиг для Claude Code.
-4. Blender: поставь uv и аддон из https://github.com/ahujasid/blender-mcp, выполни
-   `claude mcp add blender -- uvx blender-mcp`, отключи телеметрию (DISABLE_TELEMETRY=true).
+4. Blender: поставь uv, выполни `uvx mcp-for-blender install-addon`, затем
+   `claude mcp add blender --scope user -e DISABLE_TELEMETRY=true -- uvx mcp-for-blender`.
 5. Проверь командой /mcp. После этого Claude Code запускается из папки MonsterFight.
 
 ## Готово, когда
