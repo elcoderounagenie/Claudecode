@@ -1,7 +1,7 @@
 # Game plan: anime heroine vs. monster (Unreal Engine + Blender)
 
 ## Scope (keep it this small)
-One arena, one original adult anime-style heroine, one monster boss.
+One arena, one original adult anime-style heroine with a scythe, one monster boss.
 Move, attack, dodge, two health bars, win/lose screen. Nothing else in v1.
 
 ## Token rules
@@ -21,11 +21,11 @@ Move, attack, dodge, two health bars, win/lose screen. Nothing else in v1.
 | # | Part | Done when | Budget |
 |---|------|-----------|--------|
 | 1 | Read vault, write 1-page design (docs/design.md); connect both MCPs | Both MCPs respond | 1% |
-| 2 | Unreal Third Person template, arena, camera, controls (placeholder shapes) | You can move in the arena | 1.5% |
-| 3 | Attack, dodge, health for player | Attack hits a dummy | 1.5% |
+| 2 | Unreal Third Person template, arena, camera, controls, debug menu (Tab) | You can move in the arena, menu opens | 1.5% |
+| 3 | Scythe combo, dodge, health for player | Attack hits a dummy | 1.5% |
 | 4 | Monster: chase, attack, health, death; win/lose screen | Full fight works with placeholders | 2% |
 | 5 | Models in Blender (reuse a free rigged base if license allows), export FBX | Both models move in Unreal | 2% |
-| 6 | Effects, sound, bug fixes, package the build | Playable .exe | 1% |
+| 6 | Effects, sound, bug fixes, package the build | Playable Mac .app | 1% |
 | - | Reserve | | 1% |
 
 If a part runs over budget, stop and simplify. Placeholders that play beat unfinished art.
