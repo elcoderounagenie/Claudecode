@@ -21,6 +21,9 @@ public:
 
 	float GetHealth() const;
 
+	/** Strikes the victory pose; moving or attacking ends it. */
+	void Celebrate();
+
 	UPROPERTY() TObjectPtr<ULyraCombatComponent> Combat;
 
 protected:
@@ -35,7 +38,11 @@ private:
 	void PlayDodge();
 	void Animate(const FVector& Move, float DeltaSeconds);
 
-	double CombatEnds = 0; // until then the scythe stays in her hands
+	double CombatEnds = 0;
+	double HurtEnds = 0;
+	float LastHealth = 0;
+	bool bFallen = false;
+	bool bVictorious = false; // until then the scythe stays in her hands
 
 	UPROPERTY() FScytheAnimSet Anims;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Placeholder; // simple shapes, hidden once the model is imported

@@ -169,6 +169,7 @@ void AFightDirector::Finish(bool bWon)
 	if (Music) Music->FadeOut(1.f, 0.f);
 	FightFx::Sound(this, bWon ? TEXT("S_Win") : TEXT("S_Lose"));
 	Maw->bFighting = false;
+	if (AScytheCharacter* Lyra = Cast<AScytheCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); Lyra && bWon) Lyra->Celebrate();
 	Say(bWon ? TEXT("Harvest complete.") : TEXT("Next time..."));
 	// Leave time for the last line and Stone Maw's fall.
 	GetWorldTimerManager().SetTimer(EndTimer, this, &AFightDirector::ShowEndScreen, 2.5f, false);

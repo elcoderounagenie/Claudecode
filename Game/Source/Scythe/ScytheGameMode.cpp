@@ -5,6 +5,7 @@
 #include "StoneMaw.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -110,7 +111,7 @@ void AScytheGameMode::BuildSunset()
 	Sun->SetupAttachment(Root);
 	Sun->SetRelativeRotation(FRotator(-12, -35, 0));
 	Sun->SetLightColor(FLinearColor(1.f, 0.55f, 0.28f));
-	Sun->SetIntensity(8.f);
+	Sun->SetIntensity(5.f);
 	Sun->SetAtmosphereSunLight(true);
 	Sun->RegisterComponent();
 
@@ -128,4 +129,14 @@ void AScytheGameMode::BuildSunset()
 	Fog->SetupAttachment(Root);
 	Fog->SetFogDensity(0.01f);
 	Fog->RegisterComponent();
+
+	// The camera adapts to the light, so dimming the sun alone would be evened out again: darken the exposure too.
+	UPostProcessComponent* Grade = NewObject<UPostProcessComponent>(Sky);
+	Grade->SetupAttachment(Root);
+	Grade->bUnbound = true;
+	Grade->Settings.bOverride_AutoExposureBias = true;
+	Grade->Settings.AutoExposureBias = -1.5f; // lower is darker
+	Grade->Settings.bOverride_BloomIntensity = true;
+	Grade->Settings.BloomIntensity = 0.3f;
+	Grade->RegisterComponent();
 }

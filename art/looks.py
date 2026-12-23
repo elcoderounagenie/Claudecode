@@ -15,9 +15,11 @@ LOOKS = {
     "Sash": dict(color=(.035, .05, .16), rough=.6, flat=.22), "Gold": dict(color=(.85, .55, .16), rough=.35, metal=.6, flat=.15),
     "Boot": dict(color=(.03, .03, .055), rough=.4, flat=.15),
     "Metal": dict(color=(.55, .56, .58), rough=.28, metal=1),
-    "Shaft": dict(color=(.030, .022, .020), rough=.45),
+    "Shaft": dict(color=(.016, .014, .022), rough=.32, metal=.35),
     "Blade": dict(color=(.42, .46, .50), rough=.22, metal=1),
     "Glow": dict(color=(.03, .75, .80), rough=.4, glow=6),
+    "Edge": dict(color=(.02, .62, .55), rough=.25, glow=1.0),
+    "Skirt": dict(color=(1, 1, 1), rough=.75, base="T_Skirt.png", flat=.22), "Panel": dict(color=(1, 1, 1), rough=.65, base="T_Panel.png", flat=.22),
     "Stone": dict(color=(1, 1, 1), rough=.88, base="T_Maw.jpg", normal="T_Maw_N.png", emissive="T_Maw_E.jpg", glow=5),
 }
 
@@ -119,3 +121,34 @@ def make_lyra_textures():
     ring = np.exp(-((v - .155 - .012 * np.sign(np.sin(u * 60)) - .008 * streak) / .022) ** 2); rgb = mix(rgb, (1, 1, 1), np.clip(ring * 1.1, 0, 1))
     rgb = rgb * (1 - .16 * np.exp(-v / .03) + 0 * u)[..., None]
     Image.fromarray((np.clip(rgb[::-1], 0, 1) * 255).astype(np.uint8)).save(os.path.join(TEX, "T_Hair.png"))
+
+def save(name, rgb):
+    """rgb rows run from v = 0 (bottom) to v = 1, values are what the eye sees (sRGB)."""
+    h, w = rgb.shape[:2]; img = bpy.data.images.new(name, w, h); img.pixels.foreach_set(np.dstack([np.clip(rgb, 0, 1), np.ones((h, w))]).astype(np.float32).ravel())
+    img.filepath_raw = os.path.join(TEX, name); img.file_format = "PNG"; img.save(); bpy.data.images.remove(img)
+
+def make_cloth_textures():
+    """Embroidery for the skirt (u around her, v down) and for the overskirt panels."""
+    os.makedirs(TEX, exist_ok=True); gold = np.array((.93, .74, .36))
+    def base(w, h, a, b):
+        u, v = np.meshgrid((np.arange(w) + .5) / w, (np.arange(h) + .5) / h); weave = .02 * np.sin(u * w * 1.6) * np.sin(v * h * 1.6)
+        return u, v, np.array(a) * (1 - v[..., None] ** 1.3) + np.array(b) * v[..., None] ** 1.3 + weave[..., None]
+    def ink(rgb, d, width, c=gold, soft=.35):
+        """Draws where the distance d (in width units) is small."""
+        m = np.clip((width - np.abs(d)) / (width * soft), 0, 1)[..., None]; return rgb * (1 - m) + np.array(c) * m
+    # skirt
+    u, v, rgb = base(4096, 1024, (.20, .70, .74), (.06, .40, .50)); n = 20; x = (u * n) % 1 - .5; y = v
+    for at, w in ((.70, .006), (.725, .003), (.945, .006)): rgb = ink(rgb, y - at, w)
+    rgb = ink(rgb, y - (.835 + .07 * np.cos(x * 2 * np.pi)), .006); rgb = ink(rgb, y - (.835 - .07 * np.cos(x * 2 * np.pi)), .006)      # interlaced vine
+    X, Y = x * .62, y - .835; rgb = ink(rgb, np.abs(X) + np.abs(Y) - .030, .006, (.75, 1, .95)); rgb = ink(rgb, np.hypot(np.abs(X) - .155, Y) - .022, .005)
+    big = (u * n / 2) % 1 - .5; X, Y = big * 1.24, y - .56                                                                             # moons and stars above
+    d = np.maximum(np.hypot(X, Y) - .062, .050 - np.hypot(X - .026, Y)); rgb = ink(rgb, np.maximum(d, 0), .005)
+    X = np.abs(big) - .5; rgb = ink(rgb, np.sqrt(np.abs(X * 1.24)) + np.sqrt(np.abs(y - .50)) - .16, .02); rgb = ink(rgb, np.maximum(np.abs(X * 1.24) - .0018, 0) + 9 * np.maximum(np.abs(y - .28) - .2, 0), .0022)
+    save("T_Skirt.png", rgb)
+    # panel
+    u, v, rgb = base(512, 1024, (.10, .13, .30), (.16, .10, .34)); x = (u - .5) * .9
+    for k in (1, -1):
+        rgb = ink(rgb, x * k - .13 * np.sin(v * 15) * np.exp(-((v - .5) / .45) ** 2), .007)
+        for c in (.21, .42, .63): rgb = ink(rgb, np.hypot(x * k - .17, v - c) - .045 * (1.1 - v * .3), .006)
+    for c, q in ((.105, .17), (.315, .2), (.525, .2), (.76, .26)): rgb = ink(rgb, np.maximum(np.sqrt(np.abs(x)) + np.sqrt(np.abs(v - c)) - q * 1.3, 0), .02, (.55, .95, .92) if q > .25 else gold)
+    save("T_Panel.png", rgb)

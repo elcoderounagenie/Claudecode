@@ -1,6 +1,7 @@
 """Builds Lyra (with her scythe) and Stone Maw, animates them and exports FBX to Game/Art.
 
-Run:  pip install bpy pillow; MAKEHUMAN_DATA=<makehuman data folder> python art/build_models.py
+Run:  Blender -b --factory-startup -P art/build_models.py -- --only Lyra
+Lyra's body then comes from art/lyra_base.fbx. To rebuild that body itself: pip install bpy pillow; MAKEHUMAN_DATA=<folder> python art/build_models.py
 The data folder comes from Ubuntu's makehuman-data 1.1.1 package (see docs/credits.md).
 Add  --only Lyra  (or StoneMaw) to build one of them, and  --preview DIR  to also render one contact image per animation.
 Units are centimetres. X = forward, Y = character's left, Z = up.
@@ -10,9 +11,9 @@ import bpy, bmesh
 from mathutils import Euler, Matrix, Vector as V
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import looks, maw_body
+import looks
 from looks import material
-from lyra_body import Lyra
+import lyra_base, lyra_detail
 import lyra_cloth
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Game", "Art")
@@ -100,29 +101,6 @@ def assemble(name, parts, rig):
     obj.modifiers.new("Armature", "ARMATURE").object = rig
     return obj
 
-def scythe(m, centre):
-    """Shaft along +Z, blade at the top pointing to +X, all on the 'scythe' bone."""
-    x, y, z = centre
-    p = lambda dx, dz: (x + dx, y, z + dz)
-    bend = [(1.6 * math.sin(i * .62), -84 + i * 12.0) for i in range(15)]
-    m.tube("scythe", "Shaft", [p(a * (abs(b) > 25), b) for a, b in bend], [1.35] * 15, 12)
-    for b in (-40, -2, 40): m.tube("scythe", "Metal", [p(0, b - 1.2), p(0, b + 1.2)], [1.75, 1.75], 12)
-    m.tube("scythe", "Metal", [p(0, -97), p(0, -88), p(0, -82), p(0, -80)], [.1, 1.5, 2.0, 1.6], 12)
-    m.tube("scythe", "Metal", [p(0, 68), p(0, 71), p(0, 80), p(-1, 92), p(-3, 97)], [1.6, 2.3, 2.5, 2.2, .4], 12)
-    n, verts, glow = 28, [], []
-    for i in range(n + 1):
-        t = i / n; a = math.radians(82 * t)
-        ox, oz = -2 + 88 * math.sin(a), 92 - 62 * (1 - math.cos(a))
-        nx, nz = math.cos(math.radians(100) - a), math.sin(math.radians(100) - a)   # from the edge towards the spine
-        w = 17 * (1 - t) ** .7 + .05; k = 1 - .85 * t
-        at = lambda d, side: V((x + ox - w * d * nx, y + side, z + oz - w * d * nz))
-        verts += [at(0, .55 * k), at(.22, 1.0 * k), at(.62, .55 * k), at(1, 0), at(.62, -.55 * k), at(.22, -1.0 * k), at(0, -.55 * k)]
-        glow += [at(.93, .22 * k), at(1.05, 0), at(.93, -.22 * k)]
-    def loft(rows, k): return [(i * k + a, i * k + (a + 1) % k, (i + 1) * k + (a + 1) % k, (i + 1) * k + a) for i in range(rows - 1) for a in range(k)]
-    m.add("scythe", "Blade", verts, loft(n + 1, 7) + [tuple(range(7)), tuple(range(n * 7, n * 7 + 7))])
-    m.add("scythe", "Glow", glow, loft(n + 1, 3) + [(0, 1, 2), (n * 3, n * 3 + 1, n * 3 + 2)])
-    for side in (1, -1): m.ball("scythe", "Glow", (x, y + 1.7 * side, z + 84), (1.7, 1.3, 1.7), 2)
-
 # ---------------------------------------------------------------- rigs
 def joints(hip, knee, ankle, toe, shoulder, elbow, wrist, fist, pelvis, chest, neck, crown):
     j = dict(root=((0, 0, 0), (0, 0, 12), None), pelvis=(pelvis, chest, "root"),
@@ -134,8 +112,10 @@ def joints(hip, knee, ankle, toe, shoulder, elbow, wrist, fist, pelvis, chest, n
                   f"forearm_{s}": (f(elbow), f(wrist), f"upperarm_{s}"), f"hand_{s}": (f(wrist), f(fist), f"forearm_{s}")})
     return j
 
-looks.make_lyra_textures()
-BODY = Lyra(os.environ["MAKEHUMAN_DATA"])
+if "MAKEHUMAN_DATA" in os.environ:
+    from lyra_body import Lyra
+    looks.make_lyra_textures(); BODY = Lyra(os.environ["MAKEHUMAN_DATA"])
+else: BODY = lyra_base.Lyra()
 LYRA = joints(**BODY.joints())
 SCYTHE_REST = V((0, -60, 100))  # parked beside her in the rest pose
 LYRA["scythe"] = (tuple(SCYTHE_REST), tuple(SCYTHE_REST + V((0, 0, 20))), "root")
@@ -160,8 +140,12 @@ def make_rig(j):
     return rig
 
 def lyra_mesh():
-    m = Model(); scythe(m, SCYTHE_REST)
-    return BODY.build() + [m.build("Scythe")]
+    looks.make_cloth_textures(); parts = BODY.build(); body = parts[0]
+    if len(parts) > 1:
+        for o in bpy.context.scene.objects: o.select_set(o in parts)
+        bpy.context.view_layer.objects.active = body; bpy.ops.object.join()
+    m = Model(); lyra_detail.scythe(m, SCYTHE_REST); armour = Model(); cloth = lyra_detail.outfit(armour, body, LYRA)
+    return [body, m.build("Scythe")] + lyra_detail.inked(armour.build("Armour")) + [q for o in cloth for q in (lyra_detail.inked(o) if o.name.startswith("Panel") else [o])]
 
 def maw_mesh():
     m = Model()
@@ -198,6 +182,7 @@ def maw_mesh():
         m.ball(f"shin_{s}", "StoneDark", (14, 66 * k, 102), 38, 1, .10, 11)
         m.tube(f"shin_{s}", "Stone", P((12, 66, 100), (-4, 70, 22)), [35, 41], 7)
         m.ball(f"foot_{s}", "StoneDark", (18, 71 * k, 20), (58, 44, 21), 1, .06, 12)
+    import maw_body
     return [maw_body.build(m)]
 
 # ---------------------------------------------------------------- posing
@@ -263,7 +248,7 @@ class Solver:
 
     def above_floor(self, D):
         """Lifts the scythe just enough that no end of it is under the floor."""
-        ends = [SCYTHE_REST + V(p) for p in ((0, 0, -90), (0, 0, 92), (50, 0, 80), (72, 0, 58), (84, 0, 30))]
+        ends = [SCYTHE_REST + V(p) for p in lyra_detail.ENDS]
         return Matrix.Translation((0, 0, max(0, 1 - min((D @ p).z for p in ends)))) @ D
 
     def solve(self, c):
@@ -279,9 +264,8 @@ class Solver:
             local = place(SCYTHE_REST, V(c["scythe"]), Matrix((x, z.cross(x), z)).transposed())
             D["scythe"] = self.above_floor(D["chest"] @ local)
             D["scythe_tip"] = D["scythe"]
-            w = c["grip"][0]
-            for s, along in (("r", c["hold"][0]), ("l", c["hold"][1])):
-                grips[s] = (w, D["scythe"] @ (SCYTHE_REST + V((0, 0, along))))
+            for s, along, w in (("r", c["hold"][0], c["grip"][0]), ("l", c["hold"][1], c["grip"][-1])):
+                grips[s] = (min(max(w, 0), 1), D["scythe"] @ (SCYTHE_REST + V((0, 0, along))))
         for s, k in (("l", 1), ("r", -1)):
             foot = self.h(f"foot_{s}") + V(c[f"foot_{s}"])
             hip_yaw = D["pelvis"].to_3x3() @ V((1, 0.12 * k, 0))
@@ -291,11 +275,11 @@ class Solver:
             if "jaw" in self.j: hand.z = max(hand.z, 75)  # stone fists rest on the floor
             pole = D["chest"].to_3x3() @ V((-1, 0.7 * k, -0.6))
             R = None
-            if s in grips and grips[s][0] > .5:
+            if s in grips and grips[s][0] > .001:
                 R = self.grip(D, s, hand, pole, grips[s][1], (D["scythe"].to_3x3() @ V((0, 0, 1))).normalized())
-                hand = grips[s][1] - R @ (BODY.hands[s]["grip"] - self.h(f"hand_{s}"))
+                free, hand = hand, grips[s][1] - R @ (BODY.hands[s]["grip"] - self.h(f"hand_{s}")); hand = free.lerp(hand, grips[s][0])
             wrist = self.limb(D, f"upperarm_{s}", f"forearm_{s}", f"hand_{s}", "chest", hand, pole, (-1, 0, 0))
-            D[f"hand_{s}"] = place(self.h(f"hand_{s}"), wrist, R or D[f"forearm_{s}"].to_3x3())
+            D[f"hand_{s}"] = place(self.h(f"hand_{s}"), wrist, D[f"forearm_{s}"].to_3x3().to_quaternion().slerp(R.to_quaternion(), grips[s][0]).to_matrix() if R else D[f"forearm_{s}"].to_3x3())
         return D
 
 
@@ -371,46 +355,60 @@ def lyra_combat_run():
 def swing(centre, direction, blade, **more): return dict(scythe=centre, shaft=direction, blade=blade, **more)
 
 LYRA_ANIMS = {
-    "Idle": keyed(L_BACK, (0, {}), (30, dict(pelvis=(0, 0, -1.2), chest_r=(0, 2, 0), hand_l=(6, 3, 3), hand_r=(6, -3, 3))),
-                  (60, {k: L_BACK[k] for k in ("pelvis", "chest_r", "hand_l", "hand_r")})),
+    "Idle": keyed(L_BACK, (0, {}), (28, dict(pelvis=(0, 2.4, -1.6), pelvis_r=(2.5, 0, 3), chest_r=(-3, 2, 2), head_r=(3, 2, 10), hand_l=(7, 4, 3), hand_r=(5, -3, 3))),
+                  (50, dict(pelvis=(0, 1.6, -.6), chest_r=(-2, 0, -2), head_r=(-2, -3, -12))), (74, dict(pelvis=(0, -2.0, -1.6), pelvis_r=(-2.5, 0, -3), chest_r=(3, 2, -2), head_r=(-4, 1, -4), hand_l=(5, 3, 3), hand_r=(7, -4, 4))),
+                  (100, {k: L_BACK[k] for k in ("pelvis", "pelvis_r", "chest_r", "head_r", "hand_l", "hand_r")})),
     "Run": run_cycle(L_BACK, 18, 34, 26, 6, 18, 17),
-    "CombatIdle": keyed(L_READY, (0, {}), (24, dict(pelvis=(0, 0, -9), chest_r=(0, 8, -8), scythe=(30, 2, 110))),
-                        (48, {k: L_READY[k] for k in ("pelvis", "chest_r", "scythe")})),
+    "CombatIdle": keyed(L_READY, (0, {}), (16, dict(pelvis=(2, 1, -9.5), chest_r=(1, 9, -6), head_r=(0, -8, 16), scythe=(30, 3, 110), shaft=(0.03, -0.72, 0.69))),
+                        (32, dict(pelvis=(-1, -1, -8), chest_r=(-1, 6, -11), head_r=(0, -6, 21), scythe=(29, 1, 113), shaft=(-0.06, -0.68, 0.73))),
+                        (48, {k: L_READY[k] for k in ("pelvis", "chest_r", "head_r", "scythe", "shaft")})),
     "CombatRun": lyra_combat_run(),
     # 1: sweep right to left
     "Attack1": keyed(L_READY, (0, {}),
         (5, swing((16, -20, 122), (0.05, -1, 0.15), (0.9, 0.1, 0.1), chest_r=(0, 4, -48), pelvis_r=(0, 4, -28), head_r=(0, -4, 60))),
-        (8, swing((30, -10, 118), (0.75, -0.7, 0.0), (0.6, 0.8, 0), chest_r=(0, 12, -5), pelvis_r=(0, 8, 0), head_r=(0, -8, 5), foot_r=(6, -4, 0), pelvis=(8, 0, -12))),
-        (11, swing((22, 2, 114), (0.8, 0.6, -0.05), (-0.5, 0.85, 0), chest_r=(0, 10, 42), pelvis_r=(0, 6, 22), head_r=(0, -6, -45), pelvis=(12, 0, -12))),
-        (15, dict(chest_r=(0, 8, 50))), (22, READY)),
+        (8, swing((30, -10, 118), (0.75, -0.7, 0.0), (0.6, 0.8, 0), chest_r=(0, 12, -5), pelvis_r=(0, 8, 0), head_r=(0, -8, 5), foot_r=(6, -4, 0), foot_l=(32, 4, 0), pelvis=(14, 0, -16))),
+        (11, swing((22, 2, 114), (0.8, 0.6, -0.05), (-0.5, 0.85, 0), chest_r=(0, 10, 42), pelvis_r=(0, 6, 22), head_r=(0, -6, -45), pelvis=(19, 0, -17))),
+        (13, dict(chest_r=(4, 11, 56), pelvis_r=(0, 6, 27))), (16, dict(chest_r=(2, 8, 50), pelvis=(16, 0, -14))), (24, READY)),
     # 2: sweep back left to right
     "Attack2": keyed(L_READY, (0, {}),
-        (5, swing((20, 9, 122), (0.45, 0.85, 0.15), (0.85, -0.5, 0), chest_r=(0, 4, 48), pelvis_r=(0, 4, 20), head_r=(0, -4, -45), foot_r=(4, -4, 0))),
-        (8, swing((30, 4, 120), (0.95, 0.15, 0.1), (0.15, -0.95, 0), chest_r=(0, 12, 8), pelvis_r=(0, 8, 0), head_r=(0, -8, -8), pelvis=(10, 0, -11))),
+        (5, swing((20, 9, 122), (0.45, 0.85, 0.15), (0.85, -0.5, 0), chest_r=(0, 4, 48), pelvis_r=(0, 4, 20), head_r=(0, -4, -45), foot_r=(4, -4, 0), pelvis=(-4, 0, -11))),
+        (8, swing((30, 4, 120), (0.95, 0.15, 0.1), (0.15, -0.95, 0), chest_r=(0, 12, 8), pelvis_r=(0, 8, 0), head_r=(0, -8, -8), pelvis=(15, 0, -15), foot_r=(26, -6, 0))),
         (11, swing((28, -8, 118), (0.6, -0.8, 0.12), (-0.8, -0.6, 0), chest_r=(0, 8, -46), pelvis_r=(0, 6, -28), head_r=(0, -6, 60))),
-        (15, dict(chest_r=(0, 6, -52))), (22, READY)),
+        (13, dict(chest_r=(-4, 9, -56), pelvis_r=(0, 6, -33))), (16, dict(chest_r=(-2, 6, -50), pelvis=(12, 0, -13))), (24, READY)),
     # 3: full spin
     "Attack3": keyed(L_READY, (0, {}),
         (6, swing((18, -18, 124), (0.2, -0.95, 0.1), (0.95, 0.2, 0), chest_r=(0, 4, -45), pelvis_r=(0, 4, -40), head_r=(0, -4, 50), pelvis=(0, 0, -14))),
         (10, swing((29, -4, 118), (0.9, -0.4, 0), (0.4, 0.9, 0), chest_r=(0, 8, 0), pelvis_r=(0, 6, 110), head_r=(0, -4, 20), pelvis=(8, 0, 6), foot_l=(-4, -14, 14), foot_r=(8, 14, 16), foot_l_r=(20, 110), foot_r_r=(20, 110))),
         (14, dict(pelvis_r=(0, 6, 250), chest_r=(0, 10, 20), foot_l=(-6, -20, 12), foot_r=(6, 20, 10), foot_l_r=(20, 250), foot_r_r=(20, 250))),
         (18, swing((21, 2, 112), (0.85, 0.5, -0.15), (-0.5, 0.85, 0), pelvis_r=(0, 8, 375), chest_r=(0, 14, 38), head_r=(0, -8, -35), pelvis=(8, 0, -18), foot_l=(24, 4, 0), foot_r=(-22, -6, 0), foot_l_r=(0, 365), foot_r_r=(0, 325))),
-        (24, dict(chest_r=(0, 12, 44))),
+        (20, dict(chest_r=(5, 18, 47), pelvis=(12, 0, -24))), (25, dict(chest_r=(0, 12, 43), pelvis=(8, 0, -17))),
         (32, {**READY, "pelvis_r": (0, 4, 348), "foot_l_r": (0, 365), "foot_r_r": (0, 325)})),
     # right button: slow overhead chop
     "Heavy": keyed(L_READY, (0, {}),
         (16, swing((14, -4, 146), (-0.55, -0.15, 0.85), (0.8, 0, 0.55), hold=(4, -30), chest_r=(0, -18, -10), pelvis_r=(0, -6, -10), head_r=(0, 12, 14), pelvis=(-8, 0, -3), foot_l=(10, 2, 8), foot_l_r=(-10, 5))),
-        (22, dict(chest_r=(0, -22, -10), pelvis=(-10, 0, -4))),
+        (22, dict(chest_r=(0, -26, -12), pelvis=(-14, 0, -2), foot_r_r=(12, -35))),
         (25, swing((31, 0, 138), (0.75, 0, 0.66), (0.66, 0, -0.75), chest_r=(0, 8, 0), pelvis_r=(0, 8, 0), head_r=(0, -4, 0), pelvis=(8, 0, -8), foot_l=(28, 2, 0), foot_l_r=(0, 5))),
         (28, swing((30, 0, 116), (0.91, 0, 0.42), (0.42, 0, -0.91), chest_r=(0, 30, 0), pelvis_r=(0, 14, 0), head_r=(0, -28, 0), pelvis=(14, 0, -24), foot_r_r=(18, -20), foot_r=(-20, -4, 3))),
-        (36, dict(chest_r=(0, 33, 0))), (48, READY)),
+        (30, dict(chest_r=(0, 38, 0), pelvis=(17, 0, -30))), (33, dict(chest_r=(0, 32, 0), pelvis=(14, 0, -25))), (38, dict(chest_r=(0, 34, 0))), (50, READY)),
+    # knocked back for a moment
+    "Hurt": keyed(L_READY, (0, {}), (3, dict(pelvis=(-13, 0, -13), pelvis_r=(0, -10, -4), chest_r=(6, -20, 14), head_r=(4, 18, -10), foot_r=(-30, -6, 0), scythe=(27, 4, 108))),
+        (6, dict(chest_r=(3, 14, 4), head_r=(0, 12, 0), pelvis=(-10, 0, -18))), (14, READY)),
+    # drops to her knees and sinks against the scythe
+    "Death": keyed(L_READY, (0, {}), (6, dict(pelvis=(-10, 0, -12), pelvis_r=(0, -8, 0), chest_r=(5, -18, 8), head_r=(0, 20, 0))),
+        (20, swing((33, -6, 116), (0.10, -0.12, 0.99), (0.9, -0.4, 0.0), hold=(20, 4), pelvis=(-4, 0, -43), pelvis_r=(0, 6, 0), chest_r=(0, 14, 0), head_r=(0, 16, 0), foot_l=(-34, 2, 6), foot_r=(-38, -2, 6), foot_l_r=(75, 0), foot_r_r=(75, 0))),
+        (26, dict(pelvis=(-4, 0, -46), chest_r=(0, 24, 0), head_r=(0, 24, 0))), (44, dict(chest_r=(4, 27, 6), head_r=(6, 28, 6), pelvis=(-6, 0, -47))), (60, dict(chest_r=(4, 26, 6)))),
+    # plants the scythe beside her and looks up
+    "Victory": keyed({**L_READY, "grip": (1, 1)}, (0, {}),
+        (12, swing((26, -8, 132), (0.1, -0.5, 0.86), (0.9, 0.2, 0.0), pelvis=(0, 0, -10), chest_r=(0, -8, -14), head_r=(0, 4, 10))),
+        (24, swing((18, -40, 100), (0.0, -0.05, 1), (0.75, -0.65, 0), hold=(26, 4), grip=(1, 0), pelvis=(0, 3, -2), pelvis_r=(3, 0, 6), chest_r=(-3, -2, 4), head_r=(0, -2, -4), foot_l=(6, 3, 0), foot_r=(-4, -3, 0), foot_r_r=(0, -20), hand_l=(10, 6, 14))),
+        (40, dict(head_r=(4, -10, 8), chest_r=(-3, -5, 4))), (70, dict(chest_r=(-2, -2, 3), head_r=(3, -7, 6)))),
     # low forward dash; the game moves her
     "Dodge": keyed(L_READY, (0, {}),
         (5, swing((16, -4, 116), (-0.55, -0.45, 0.7), (-0.5, 0.2, 0.3), pelvis=(10, 0, -27), pelvis_r=(0, 24, 10), chest_r=(0, 30, 12), head_r=(0, -42, -18), foot_l=(46, 2, 4), foot_r=(-48, -4, 12), foot_l_r=(-8, 0), foot_r_r=(55, 0))),
         (11, dict(pelvis=(14, 0, -30), foot_l=(42, 2, 0), foot_l_r=(0, 0))), (18, READY)),
 }
 
-for name, speed in (("Run", 1), ("CombatRun", 1), ("Idle", .1), ("CombatIdle", .1), ("Dodge", .8)): LYRA_ANIMS[name] = (*LYRA_ANIMS[name], speed)
+for name, speed in (("Run", 1), ("CombatRun", 1), ("Idle", .1), ("CombatIdle", .1), ("Dodge", .8), ("Victory", .15)): LYRA_ANIMS[name] = (*LYRA_ANIMS[name], speed)
 LOOPS = [LYRA_ANIMS[n] for n in ("Idle", "Run", "CombatIdle", "CombatRun")]
 
 # ---------------------------------------------------------------- Stone Maw animations
@@ -506,6 +504,16 @@ def preview(name, length, size, out):
     img = bpy.data.images.new("strip", 260 * 6, 260); img.pixels = np.concatenate(strip, 1).ravel().tolist()
     img.filepath_raw = os.path.join(out, name + ".png"); img.file_format = "PNG"; img.save()
 
+def portrait(name, out):
+    """Three large views of the rest pose, to judge the model itself."""
+    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = 24; sc.cycles.use_denoising = False
+    sc.world = bpy.data.worlds.new("W"); sc.world.color = (.35, .36, .42); sc.view_settings.view_transform = "Standard"
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = "ORTHO"; cam.data.clip_end = 1e5
+    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN")); sc.collection.objects.link(sun); sun.data.energy = 2.4; sun.rotation_euler = (.5, .6, .2)
+    for tag, view, at, size, w, h in (("front", (1, .35, .1), (0, 0, 90), 190, 760, 900), ("back", (-1, .5, .15), (0, 0, 90), 190, 760, 900), ("scythe", (.05, -1, .05), (10, -60, 108), 235, 760, 900), ("bust", (1, .45, .1), (0, 4, 128), 88, 760, 900)):
+        sc.render.resolution_x, sc.render.resolution_y = w, h; view = V(view).normalized(); cam.data.ortho_scale = size; cam.location = V(at) + view * 900; cam.rotation_euler = view.to_track_quat("Z", "Y").to_euler()
+        sc.render.filepath = os.path.join(out, f"{name}_{tag}.png"); bpy.ops.render.render(write_still=True)
+
 def main():
     out = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else None
     os.makedirs(OUT, exist_ok=True); looks.write_table()
@@ -516,6 +524,7 @@ def main():
         sc.unit_settings.system = "METRIC"; sc.unit_settings.scale_length = 0.01; sc.render.fps = FPS
         rig = make_rig(j); body = assemble(name, mesh(), rig)
         print(name, "triangles:", len(body.data.polygons))
+        if "--portrait" in sys.argv: portrait(name, sys.argv[sys.argv.index("--portrait") + 1]); continue
         export(os.path.join(OUT, f"SK_{name}.fbx"), {rig, body}, False)
         for anim, data in anims.items():
             solver = Solver(j); bake(rig, solver, data)

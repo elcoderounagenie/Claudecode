@@ -121,7 +121,7 @@ def make_material(slot, look):
 
 def dress(mesh, looks, made):
     slots = mesh.get_editor_property("materials")
-    for slot in slots:
+    for index, slot in enumerate(slots):
         name = str(slot.get_editor_property("material_slot_name"))
         if name not in looks:
             unreal.log_warning(f"Scythe import: no look for material slot {name}")
@@ -129,6 +129,7 @@ def dress(mesh, looks, made):
         if name not in made:
             made[name] = make_material(name, looks[name])
         slot.set_editor_property("material_interface", made[name])
+        slots[index] = slot  # iterating gives copies, so write the slot back
     mesh.set_editor_property("materials", slots)
 
 
@@ -181,7 +182,7 @@ def import_all():
     import_audio()
     LIB.save_directory(ROOT, only_if_is_dirty=False, recursive=True)
     unreal.log(f"Scythe import: {meshes} models, {clips} animations, {len(made)} materials")
-    if meshes == 2 and clips == 15:
+    if meshes == 2 and clips == len(glob.glob(os.path.join(ART, "A_*.fbx"))):
         os.makedirs(os.path.dirname(STAMP), exist_ok=True)
         with open(STAMP, "w") as f:
             f.write(art_stamp())

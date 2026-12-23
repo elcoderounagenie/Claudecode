@@ -65,7 +65,8 @@ void AScytheCharacter::BeginPlay()
 	Combat->OnDodgeStarted.AddUObject(this, &AScytheCharacter::PlayDodge);
 
 	const bool bLoaded = Anims.Load(GetMesh(), TEXT("Lyra"), { TEXT("Idle"), TEXT("Run"), TEXT("CombatIdle"), TEXT("CombatRun"),
-		TEXT("Attack1"), TEXT("Attack2"), TEXT("Attack3"), TEXT("Heavy"), TEXT("Dodge") });
+		TEXT("Attack1"), TEXT("Attack2"), TEXT("Attack3"), TEXT("Heavy"), TEXT("Dodge"),
+		TEXT("Hurt"), TEXT("Death"), TEXT("Victory") });
 	for (UStaticMeshComponent* Part : Placeholder)
 	{
 		Part->SetVisibility(!bLoaded);
@@ -116,16 +117,47 @@ void AScytheCharacter::PlayDodge()
 	GetMesh()->SetPlayRate(FMath::Max(Anims.Play(TEXT("Dodge"), false), 0.1f) / Combat->DodgeDuration);
 }
 
+void AScytheCharacter::Celebrate()
+{
+	bVictorious = true;
+	Anims.Play(TEXT("Victory"), false);
+	GetMesh()->SetPlayRate(1.f);
+}
+
 void AScytheCharacter::Animate(const FVector& Move, float DeltaSeconds)
 {
 	const double Now = GetWorld()->GetTimeSeconds();
 	const bool bMoving = !Move.IsNearlyZero();
 	const bool bActing = Combat->IsAttacking() || Combat->IsDodging();
+	const float Health = GetHealth();
+	const bool bHurt = Health < LastHealth;
+	LastHealth = Health;
+
+	auto PlayOnce = [this](const TCHAR* Clip)
+	{
+		const float Length = Anims.Play(Clip, false);
+		GetMesh()->SetPlayRate(1.f);
+		return Length;
+	};
+	if (Health <= 0.f)
+	{
+		if (!bFallen) PlayOnce(TEXT("Death"));
+		bFallen = true;
+		return;
+	}
+	if (bVictorious)
+	{
+		if (!bMoving && !bActing) return; // holds the last pose
+		bVictorious = false;
+	}
+	if (bHurt && !bActing && !bMoving) HurtEnds = Now + PlayOnce(TEXT("Hurt"));
+	if (bHurt) CombatEnds = Now + 4;
+	if (bMoving || bActing) HurtEnds = 0;
 	if (bActing)
 	{
 		CombatEnds = Now + 4;
 	}
-	else
+	else if (Now >= HurtEnds)
 	{
 		const bool bInCombat = Now < CombatEnds;
 		Anims.Play(bMoving ? (bInCombat ? TEXT("CombatRun") : TEXT("Run")) : (bInCombat ? TEXT("CombatIdle") : TEXT("Idle")), true);
