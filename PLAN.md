@@ -34,3 +34,5 @@ If a part runs over budget, stop and simplify. Placeholders that play beat unfin
 (each chat adds one line here)
 - Part 1 (partly done): vault checked by keyword, design written in docs/design.md.
   Still open: confirm Blender and UE 5.8 are installed, check the graphics card, connect both MCPs.
+
+Files for each chat: tasks/part-1.md ... tasks/part-6.md.
