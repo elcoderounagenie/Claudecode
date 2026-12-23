@@ -1,5 +1,6 @@
 #include "ScythePlayerController.h"
 #include "ScytheCharacter.h"
+#include "LyraCombatComponent.h"
 #include "StoneMaw.h"
 #include "Components/InputComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -75,11 +76,11 @@ void AScythePlayerController::ToggleDebugMenu()
 	AddButton(TEXT("Toggle FPS"), [this]() { ConsoleCommand(TEXT("stat fps")); });
 	AddButton(TEXT("Toggle invincibility"), [this]()
 	{
-		if (AScytheCharacter* Lyra = Cast<AScytheCharacter>(GetPawn())) Lyra->bInvincible = !Lyra->bInvincible;
+		if (AScytheCharacter* Lyra = Cast<AScytheCharacter>(GetPawn())) Lyra->Combat->bGodMode = !Lyra->Combat->bGodMode;
 	});
 	AddButton(TEXT("Toggle hit zones"), [this]()
 	{
-		if (AScytheCharacter* Lyra = Cast<AScytheCharacter>(GetPawn())) Lyra->bShowHitZones = !Lyra->bShowHitZones;
+		if (AScytheCharacter* Lyra = Cast<AScytheCharacter>(GetPawn())) Lyra->Combat->bShowHitZones = !Lyra->Combat->bShowHitZones;
 	});
 	// Quick way to test her health, subtitles and the lose screen.
 	AddButton(TEXT("Hurt player (10)"), [this]()

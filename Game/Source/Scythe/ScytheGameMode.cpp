@@ -1,7 +1,6 @@
 #include "ScytheGameMode.h"
 #include "FightDirector.h"
 #include "ScytheCharacter.h"
-#include "ScytheHUD.h"
 #include "ScythePlayerController.h"
 #include "StoneMaw.h"
 #include "Components/DirectionalLightComponent.h"
@@ -21,7 +20,6 @@ AScytheGameMode::AScytheGameMode()
 {
 	DefaultPawnClass = AScytheCharacter::StaticClass();
 	PlayerControllerClass = AScythePlayerController::StaticClass();
-	HUDClass = AScytheHUD::StaticClass();
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeAsset(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderAsset(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
