@@ -6,6 +6,7 @@
 
 class AStoneMaw;
 class SWidget;
+class UAudioComponent;
 
 /** Runs the fight from start to finish: gate, Lyra's subtitles, Stone Maw's health bar, win and lose. */
 UCLASS()
@@ -31,6 +32,7 @@ private:
 	UPROPERTY() TObjectPtr<AStoneMaw> Maw;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Bars;
 	TArray<FVector> ClosedAt;
+	UPROPERTY() TObjectPtr<UAudioComponent> Music;
 	float GateLift = 1; // 1 open, 0 closed
 
 	TSharedPtr<SWidget> Overlay;

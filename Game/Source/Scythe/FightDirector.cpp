@@ -1,4 +1,6 @@
 #include "FightDirector.h"
+#include "FightFx.h"
+#include "Components/AudioComponent.h"
 #include "ScytheCharacter.h"
 #include "ScythePlayerController.h"
 #include "StoneMaw.h"
@@ -110,6 +112,7 @@ void AFightDirector::Tick(float DeltaSeconds)
 		Maw->bFighting = true;
 		LastLyraHealth = Lyra->GetHealth();
 		Say(TEXT("Well, pebble, shall we dance?"));
+		Music = FightFx::Music(this);
 	}
 	WatchLyra();
 }
@@ -163,6 +166,8 @@ void AFightDirector::Finish(bool bWon)
 {
 	bOver = true;
 	bVictory = bWon;
+	if (Music) Music->FadeOut(1.f, 0.f);
+	FightFx::Sound(this, bWon ? TEXT("S_Win") : TEXT("S_Lose"));
 	Maw->bFighting = false;
 	Say(bWon ? TEXT("Harvest complete.") : TEXT("Next time..."));
 	// Leave time for the last line and Stone Maw's fall.

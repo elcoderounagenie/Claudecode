@@ -1,5 +1,6 @@
 #include "ScytheCharacter.h"
 #include "LyraCombatComponent.h"
+#include "FightFx.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -104,6 +105,8 @@ void AScytheCharacter::Tick(float DeltaSeconds)
 
 void AScytheCharacter::PlayAttack(int32 Index)
 {
+	FightFx::Slash(this, Index, ULyraCombatComponent::GetWindup(Index));
+	FightFx::Sound(this, TEXT("S_Swing"));
 	Anims.Play(AttackClips[Index], false);
 	GetMesh()->SetPlayRate(ClipWindup[Index] / ULyraCombatComponent::GetWindup(Index)); // the clip swings when the hit does
 }

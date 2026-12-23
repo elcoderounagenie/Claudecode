@@ -6,6 +6,7 @@
 #include "StoneMaw.generated.h"
 
 class UMaterialInterface;
+class UPointLightComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -53,6 +54,8 @@ private:
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> SlamZone;               // full area of the slam
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> SlamFill;               // grows until the slam lands
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> DashZone;
+
+	UPROPERTY() TObjectPtr<UPointLightComponent> CoreLight;
 
 	float Health = MaxHealth;
 	EMawAttack Attack = EMawAttack::None;

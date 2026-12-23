@@ -141,6 +141,15 @@ def art_stamp():
     return digest.hexdigest()
 
 
+def import_audio():
+    for file in sorted(glob.glob(os.path.join(ART, "Audio", "*.wav"))):
+        name = os.path.splitext(os.path.basename(file))[0]
+        run_import(file, f"{ROOT}/Audio", name)
+        sound = LIB.load_asset(f"{ROOT}/Audio/{name}")
+        if sound and name == "S_Music":
+            sound.set_editor_property("looping", True)
+
+
 def import_all():
     with open(os.path.join(ART, "materials.json")) as f:
         looks = json.load(f)
@@ -169,6 +178,7 @@ def import_all():
                 clips += bool(import_fbx(clip_file, folder, os.path.basename(clip_file)[:-4], mesh.skeleton))
     finally:
         console(None, "Interchange.FeatureFlags.Import.FBX 1")
+    import_audio()
     LIB.save_directory(ROOT, only_if_is_dirty=False, recursive=True)
     unreal.log(f"Scythe import: {meshes} models, {clips} animations, {len(made)} materials")
     if meshes == 2 and clips == 15:

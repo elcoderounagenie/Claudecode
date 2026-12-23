@@ -1,5 +1,7 @@
 #include "StoneMaw.h"
+#include "FightFx.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DamageEvents.h"
@@ -50,6 +52,12 @@ AStoneMaw::AStoneMaw()
 	AddBody(TEXT("HornL"), Cone.Object, FVector(70, -45, 505), FVector(0.3f, 0.3f, 0.7f));
 	AddBody(TEXT("HornR"), Cone.Object, FVector(70, 45, 505), FVector(0.3f, 0.3f, 0.7f));
 	AddBody(TEXT("Core"), Sphere.Object, FVector(75, 0, 300), FVector(0.6f)); // last: BeginPlay colours it
+
+	CoreLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CoreLight"));
+	CoreLight->SetupAttachment(RootComponent);
+	CoreLight->SetRelativeLocation(FVector(170, 0, 300 - HalfHeight));
+	CoreLight->SetLightColor(FLinearColor(1.f, 0.35f, 0.05f));
+	CoreLight->SetCastShadows(false);
 
 	// Ground warnings. They sit just above the floor and only show while an attack winds up.
 	const float Floor = -HalfHeight + 2;
@@ -112,6 +120,7 @@ float AStoneMaw::TakeDamage(float Damage, const FDamageEvent& Event, AController
 	const float Taken = Super::TakeDamage(Damage, Event, EventInstigator, Causer);
 	if (Taken <= 0) return 0;
 	if (Taken >= HeavyDamage) LastHeavyHit = GetWorld()->GetTimeSeconds();
+	FightFx::Sound(this, TEXT("S_Hit"));
 	SetHealth(Health - Taken);
 	return Taken;
 }
@@ -132,6 +141,7 @@ void AStoneMaw::SetHealth(float NewHealth)
 void AStoneMaw::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	CoreLight->SetIntensity(IsDead() ? 0.f : IsEnraged() ? 25000.f : 8000.f);
 	if (IsDead())
 	{
 		Pose(-80, DeltaSeconds);
@@ -223,6 +233,11 @@ void AStoneMaw::TickAttack(float DeltaSeconds)
 		{
 			Hit(Here + Forward * (bSlam ? SlamReach : PawReach), bSlam ? SlamRadius : PawRadius, bSlam ? SlamDamage : PawDamage);
 			bHitDone = true; // one chance only, unlike the dash
+			if (bSlam)
+			{
+				FightFx::Dust(GetWorld(), Here + Forward * SlamReach, SlamRadius);
+				FightFx::Sound(this, TEXT("S_Slam"));
+			}
 		}
 	}
 
