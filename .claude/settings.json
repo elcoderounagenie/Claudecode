@@ -1,13 +1,20 @@
 {
   "enabledPlugins": {
     "unreal-engine-skills-for-claude-code@claude-plugins-official": true,
-    "blender-agent-skills@blender-agent-skills": true
+    "blender-agent-skills@blender-agent-skills": true,
+    "roblox-skills@roblox-skills": true
   },
   "extraKnownMarketplaces": {
     "blender-agent-skills": {
       "source": {
         "source": "github",
         "repo": "EL4CTEO/blender-skills"
+      }
+    },
+    "roblox-skills": {
+      "source": {
+        "source": "github",
+        "repo": "RoDesignerAI/roblox-skills"
       }
     }
   }
