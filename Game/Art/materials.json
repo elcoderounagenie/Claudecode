@@ -111,6 +111,34 @@
   "rough": 0.22,
   "metal": 1
  },
+ "Steel": {
+  "color": [
+   0.055,
+   0.045,
+   0.13
+  ],
+  "rough": 0.28,
+  "metal": 0.55,
+  "flat": 0.25
+ },
+ "Tide": {
+  "color": [
+   0.01,
+   0.17,
+   0.3
+  ],
+  "rough": 0.25,
+  "glow": 0.7
+ },
+ "Crystal": {
+  "color": [
+   0.02,
+   0.42,
+   0.55
+  ],
+  "rough": 0.15,
+  "glow": 1.1
+ },
  "Glow": {
   "color": [
    0.03,
@@ -160,5 +188,15 @@
   "normal": "T_Maw_N.png",
   "emissive": "T_Maw_E.jpg",
   "glow": 5
+ },
+ "Rock": {
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "rough": 0.92,
+  "base": "T_Rock.png",
+  "normal": "T_Rock_N.png"
  }
 }

@@ -17,10 +17,13 @@ LOOKS = {
     "Metal": dict(color=(.55, .56, .58), rough=.28, metal=1),
     "Shaft": dict(color=(.016, .014, .022), rough=.32, metal=.35),
     "Blade": dict(color=(.42, .46, .50), rough=.22, metal=1),
+    "Steel": dict(color=(.055, .045, .13), rough=.28, metal=.55, flat=.25),
+    "Tide": dict(color=(.01, .17, .30), rough=.25, glow=.7), "Crystal": dict(color=(.02, .42, .55), rough=.15, glow=1.1),
     "Glow": dict(color=(.03, .75, .80), rough=.4, glow=6),
     "Edge": dict(color=(.02, .62, .55), rough=.25, glow=1.0),
     "Skirt": dict(color=(1, 1, 1), rough=.75, base="T_Skirt.png", flat=.22), "Panel": dict(color=(1, 1, 1), rough=.65, base="T_Panel.png", flat=.22),
     "Stone": dict(color=(1, 1, 1), rough=.88, base="T_Maw.jpg", normal="T_Maw_N.png", emissive="T_Maw_E.jpg", glow=5),
+    "Rock": dict(color=(1, 1, 1), rough=.92, base="T_Rock.png", normal="T_Rock_N.png"),
 }
 
 def image(name, data=False):

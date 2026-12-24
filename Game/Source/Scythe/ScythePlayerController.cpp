@@ -8,8 +8,10 @@
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Pawn.h"
+#include "HAL/IConsoleManager.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -81,6 +83,29 @@ void AScythePlayerController::ToggleDebugMenu()
 	AddButton(TEXT("Toggle hit zones"), [this]()
 	{
 		if (AScytheCharacter* Lyra = Cast<AScytheCharacter>(GetPawn())) Lyra->Combat->bShowHitZones = !Lyra->Combat->bShowHitZones;
+	});
+	// How fast the monster is: 50% to 200%.
+	List->AddSlot().AutoHeight().Padding(4, 10, 4, 0)
+	[
+		SNew(STextBlock).Text_Lambda([]() { return FText::FromString(FString::Printf(TEXT("Monster speed %d%%"), FMath::RoundToInt(AStoneMaw::Tempo * 100))); })
+	];
+	List->AddSlot().AutoHeight().Padding(4)
+	[
+		SNew(SSlider)
+		.IsFocusable(false)
+		.MinValue(0.5f)
+		.MaxValue(2.f)
+		.StepSize(0.05f)
+		.MouseUsesStep(true)
+		.Value_Lambda([]() { return AStoneMaw::Tempo; })
+		.OnValueChanged_Lambda([](float Value) { AStoneMaw::Tempo = Value; })
+	];
+	AddButton(TEXT("Monster speed: default"), []() { AStoneMaw::Tempo = 0.85f; });
+	// For a weak or a strong computer: how large the picture is drawn before it is scaled up.
+	AddButton(TEXT("Picture: fast / normal / sharp"), [this]()
+	{
+		const float Now = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"))->GetFloat();
+		ConsoleCommand(FString::Printf(TEXT("r.ScreenPercentage %d"), Now < 60 ? 67 : Now < 90 ? 100 : 50));
 	});
 	// Quick way to test her health, subtitles and the lose screen.
 	AddButton(TEXT("Hurt player (10)"), [this]()

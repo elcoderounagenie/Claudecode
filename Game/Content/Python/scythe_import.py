@@ -70,6 +70,8 @@ def import_texture(file):
         texture.set_editor_property("srgb", False)
         texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
         texture.set_editor_property("flip_green_channel", True)  # Blender writes OpenGL normals
+    if texture:
+        texture.set_editor_property("max_texture_size", 2048)  # sharper than the screen can show, and a quarter of the memory
     return texture
 
 
@@ -96,7 +98,13 @@ def make_material(slot, look):
     def scaled(source, output, factor, y):
         n = MEL.create_material_expression(material, unreal.MaterialExpressionMultiply, -300, y)
         MEL.connect_material_expressions(source, output, n, "A")
-        n.set_editor_property("const_b", factor)
+        if "emissive" in look:  # the game turns this up when Stone Maw gets angry
+            glow = node(unreal.MaterialExpressionScalarParameter, y + 200)
+            glow.set_editor_property("parameter_name", "Glow")
+            glow.set_editor_property("default_value", factor)
+            MEL.connect_material_expressions(glow, "", n, "B")
+        else:
+            n.set_editor_property("const_b", factor)
         return n
 
     color = node(unreal.MaterialExpressionConstant3Vector, 0)
@@ -117,6 +125,141 @@ def make_material(slot, look):
     MEL.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
     MEL.recompile_material(material)
     return material
+
+
+def new_material(name, folder):
+    return unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, f"{ROOT}/{folder}", unreal.Material, unreal.MaterialFactoryNew())
+
+
+def wire(material):
+    """Short helpers for building a material graph: node(class, **properties) and link(a, output, b, input)."""
+    count = [0]
+
+    def node(cls, **properties):
+        count[0] += 1
+        n = MEL.create_material_expression(material, cls, -1400 + 220 * (count[0] % 6), 130 * count[0])
+        for key, value in properties.items():
+            n.set_editor_property(key, value)
+        return n
+
+    def link(a, output, b, socket):
+        if not MEL.connect_material_expressions(a, output, b, socket):
+            unreal.log_error(f"Scythe import: {material.get_name()}: could not connect {output or 'output'} to {socket or 'input'}")
+
+    def math(cls, a, a_out, b, b_out):
+        n = node(cls)
+        link(a, a_out, n, "A")
+        link(b, b_out, n, "B")
+        return n
+    return node, link, math
+
+
+def import_effects():
+    """The painted effect pictures and the two materials that show them: glowing (added to the picture) and smoke."""
+    folder = f"{ROOT}/Fx"
+    for path in sorted(glob.glob(os.path.join(ART, "Fx", "*.png"))):
+        name = os.path.splitext(os.path.basename(path))[0]
+        run_import(path, folder, name)
+        texture = LIB.load_asset(f"{folder}/{name}")
+        texture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        texture.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+        texture.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+        if name == "T_Fx_Slash":  # its channels are masks, which block compression would mix up
+            texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+    P, E = unreal.MaterialProperty, unreal
+    for name, soft in (("M_FxAdd", False), ("M_FxSoft", True)):
+        material = new_material(name, "Fx")
+        material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT if soft else unreal.BlendMode.BLEND_ADDITIVE)
+        material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        material.set_editor_property("two_sided", True)
+        node, link, math = wire(material)
+        # Cell: where the current frame starts (R, G) and how much of the picture it covers (B)
+        cell = node(E.MaterialExpressionVectorParameter, parameter_name="Cell", default_value=unreal.LinearColor(0, 0, 1, 0))
+        start = node(E.MaterialExpressionComponentMask, r=True, g=True, b=False, a=False)
+        link(cell, "", start, "")
+        uv = math(E.MaterialExpressionAdd, math(E.MaterialExpressionMultiply, node(E.MaterialExpressionTextureCoordinate), "", cell, "B"), "", start, "")
+        picture = node(E.MaterialExpressionTextureSampleParameter2D, parameter_name="Tex", texture=LIB.load_asset(f"{folder}/T_Fx_Smoke"))
+        link(uv, "", picture, "UVs")
+        color = node(E.MaterialExpressionVectorParameter, parameter_name="Color", default_value=unreal.LinearColor(1, 1, 1, 1))
+        fade = node(E.MaterialExpressionScalarParameter, parameter_name="Fade", default_value=1.0)
+        # fades out where the sprite cuts into the floor or a body, so no hard edge shows
+        depth = node(E.MaterialExpressionDepthFade)
+        link(node(E.MaterialExpressionScalarParameter, parameter_name="Soft", default_value=35.0), "", depth, "FadeDistance")
+        visible = math(E.MaterialExpressionMultiply, fade, "", depth, "")
+        light = math(E.MaterialExpressionMultiply, picture, "RGB", color, "")
+        if not soft:
+            # Strike arcs (Arc = 1): red takes Color, green takes Rim, and only the part of the trail above Cut shows.
+            rim = node(E.MaterialExpressionVectorParameter, parameter_name="Rim", default_value=unreal.LinearColor(0, 0, 0, 0))
+            both = math(E.MaterialExpressionAdd, math(E.MaterialExpressionMultiply, picture, "R", color, ""), "", math(E.MaterialExpressionMultiply, picture, "G", rim, ""), "")
+            over = math(E.MaterialExpressionSubtract, picture, "B", node(E.MaterialExpressionScalarParameter, parameter_name="Cut", default_value=0.0), "")
+            sharp = node(E.MaterialExpressionMultiply, const_b=7.0)
+            link(over, "", sharp, "A")
+            shown = node(E.MaterialExpressionSaturate)
+            link(sharp, "", shown, "")
+            arc = math(E.MaterialExpressionMultiply, both, "", shown, "")
+            pick = math(E.MaterialExpressionLinearInterpolate, light, "", arc, "")
+            link(node(E.MaterialExpressionScalarParameter, parameter_name="Arc", default_value=0.0), "", pick, "Alpha")
+            light = pick
+        MEL.connect_material_property(light, "", P.MP_EMISSIVE_COLOR)
+        opacity = math(E.MaterialExpressionMultiply, picture, "A", visible, "") if soft else visible
+        MEL.connect_material_property(opacity, "", P.MP_OPACITY)
+        MEL.recompile_material(material)
+
+
+def make_ground(name, picture, size):
+    """Stone for the courtyard, laid out by world position so that stretched shapes keep their scale."""
+    P, E = unreal.MaterialProperty, unreal
+    material = new_material(name, "Materials")
+    node, link, math = wire(material)
+    color = node(E.MaterialExpressionVectorParameter, parameter_name="Color", default_value=unreal.LinearColor(1, 1, 1, 1))
+    textures = [import_texture(file + ".png") for file in (picture, picture + "_N")]
+    if name == "M_Floor":
+        flat = node(E.MaterialExpressionComponentMask, r=True, g=True, b=False, a=False)
+        link(node(E.MaterialExpressionWorldPosition), "", flat, "")
+        uv = node(E.MaterialExpressionMultiply, const_b=1.0 / size)
+        link(flat, "", uv, "A")
+        base, bumps = node(E.MaterialExpressionTextureSample, texture=textures[0]), node(E.MaterialExpressionTextureSample, texture=textures[1], sampler_type=E.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        link(uv, "", base, "UVs")
+        link(uv, "", bumps, "UVs")
+        material.set_editor_property("tangent_space_normal", False)
+        base_out, bumps_out = "RGB", "RGB"
+    else:
+        path = "/Engine/Functions/Engine_MaterialFunctions01/Texturing/"
+        made = []
+        for kind, texture in (("WorldAlignedTexture", textures[0]), ("WorldAlignedNormal", textures[1])):
+            call = node(E.MaterialExpressionMaterialFunctionCall)
+            call.set_material_function(unreal.load_object(None, f"{path}{kind}.{kind}"))
+            link(node(E.MaterialExpressionTextureObject, texture=texture, sampler_type=E.MaterialSamplerType.SAMPLERTYPE_NORMAL if made else E.MaterialSamplerType.SAMPLERTYPE_COLOR), "", call, "TextureObject")
+            link(node(E.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(size, size, size, 0)), "", call, "TextureSize")
+            made.append(call)
+        (base, bumps), base_out, bumps_out = made, "XYZ Texture", "XYZ Texture"
+    MEL.connect_material_property(math(E.MaterialExpressionMultiply, base, base_out, color, ""), "", P.MP_BASE_COLOR)
+    if not MEL.connect_material_property(bumps, bumps_out, P.MP_NORMAL):
+        unreal.log_error(f"Scythe import: {name}: no normal")
+    rough = node(E.MaterialExpressionConstant, r=0.86)
+    MEL.connect_material_property(rough, "", P.MP_ROUGHNESS)
+    MEL.recompile_material(material)
+
+
+def import_props(looks, made):
+    for path in sorted(glob.glob(os.path.join(ART, "Props", "SM_*.fbx"))):
+        name = os.path.splitext(os.path.basename(path))[0]
+        ui = unreal.FbxImportUI()
+        ui.automated_import_should_detect_type = False
+        ui.import_as_skeletal = False
+        ui.import_textures = False
+        ui.import_materials = False
+        ui.import_animations = False
+        ui.mesh_type_to_import = unreal.FBXImportType.FBXIT_STATIC_MESH
+        ui.static_mesh_import_data.set_editor_property("combine_meshes", True)
+        run_import(path, f"{ROOT}/Props", name, ui)
+        mesh = LIB.load_asset(f"{ROOT}/Props/{name}")
+        if not mesh:
+            unreal.log_error(f"Scythe import: {name} did not import")
+            continue
+        if "Rock" not in made:
+            made["Rock"] = make_material("Rock", looks["Rock"])
+        mesh.set_material(0, made["Rock"])
 
 
 def dress(mesh, looks, made):
@@ -159,7 +302,7 @@ def import_all():
     console(None, "Interchange.FeatureFlags.Import.FBX 0")
     meshes, clips, made = 0, 0, {}
     try:
-        for folder in ("Materials", "Textures"):  # generated by this script, rebuilt every time
+        for folder in ("Materials", "Textures", "Fx", "Props"):  # generated by this script, rebuilt every time
             if LIB.does_directory_exist(f"{ROOT}/{folder}"):
                 LIB.delete_directory(f"{ROOT}/{folder}")
         for mesh_file in sorted(glob.glob(os.path.join(ART, "SK_*.fbx"))):
@@ -171,12 +314,20 @@ def import_all():
             if not mesh:
                 continue
             meshes += 1
+            # Lighter copies for when a model is small on the screen; ScytheAnimSet.cpp says from which size on.
+            if not unreal.SkeletalMeshEditorSubsystem.regenerate_lod(mesh, 3):
+                unreal.log_warning(f"Scythe import: no lighter copies of {who}")
             try:
                 dress(mesh, looks, made)
             except Exception as error:  # a wrong colour should not stop the animations
                 unreal.log_error(f"Scythe import: materials for {who} failed: {error}")
             for clip_file in sorted(glob.glob(os.path.join(ART, f"A_{who}_*.fbx"))):
                 clips += bool(import_fbx(clip_file, folder, os.path.basename(clip_file)[:-4], mesh.skeleton))
+        for step in (import_effects, lambda: import_props(looks, made), lambda: make_ground("M_Floor", "T_Floor", 640.0), lambda: make_ground("M_Wall", "T_Rock", 420.0)):
+            try:
+                step()
+            except Exception as error:  # the fight still works without them
+                unreal.log_error(f"Scythe import: effects or props failed: {error}")
     finally:
         console(None, "Interchange.FeatureFlags.Import.FBX 1")
     import_audio()

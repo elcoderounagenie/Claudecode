@@ -15,7 +15,7 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
-static constexpr float StartDistance = 1500.f; // Lyra spawns 1900 away
+static constexpr float StartDistance = 1500.f; // Lyra spawns 2500 away
 static constexpr float LiftHeight = 400.f, CloseSeconds = 0.6f;
 
 AFightDirector::AFightDirector()

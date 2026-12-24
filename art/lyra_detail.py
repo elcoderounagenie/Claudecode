@@ -1,4 +1,4 @@
-"""Hand-made detail on top of the body: the black winged scythe, gold armour, jewels, embroidered overskirt."""
+"""Hand-made detail on top of the body: gold armour, jewels, embroidered overskirt."""
 import math
 import bpy, bmesh
 import numpy as np
@@ -36,51 +36,6 @@ def gem(m, bone, mat, at, out, up, w, h, deep):
     ring = lambda k, d, n=8: [at + side * math.cos(2 * math.pi * i / n) * w * k + up * math.sin(2 * math.pi * i / n) * h * k + out * d for i in range(n)]
     loft(m, bone, "Gold", [ring(1.35, -.3), ring(1.35, deep * .35), ring(1.02, deep * .55)])
     loft(m, bone, mat, [ring(1.02, 0), ring(1.0, deep * .6), ring(.62, deep), ring(.1, deep * 1.05)])
-
-# ---------------------------------------------------------------- scythe
-ENDS = ((-9, 0, -96), (0, 0, 119), (60, 0, 92), (85, 0, 18), (-60, 0, 66), (-62, 0, 86))
-
-def scythe(m, centre):
-    """Black thorned scythe: shaft along +Z, blade towards +X. It stays straight where the hands slide (z -45..42)."""
-    x, y, z = centre; B = "scythe"; P = lambda a, b, s=0: V((x + a, y + s, z + b)); flat = lambda c: P(c.x, c.y, c.z)
-    path = [(-9 * ((-45 - h) / 45) ** 2 if h < -45 else 0, h) for h in np.linspace(-88, 42, 24)] + [(-2, 47), (-8, 55), (-8.5, 58), (-3, 65), (-1, 70), (0, 88)]
-    m.tube(B, "Shaft", [P(*p) for p in path], [1.35] * 24 + [1.6, 2.0, 2.0, 1.8, 1.9, 2.4], 12)
-    # wrapped grip, gold collars
-    for h0 in (-34, 4): 
-        t = np.linspace(0, 1, 90); m.tube(B, "Sash", [P(1.42 * math.cos(a * 50), h0 + 24 * a, 1.42 * math.sin(a * 50)) for a in t], [.34] * 90, 5)
-    for h in (-37, -9, 2, 30, 41, -46): m.tube(B, "Gold", [P(0, h + d) for d in (-1.1, -.5, .5, 1.1)], [1.5, 2.05, 2.05, 1.5], 12)
-    # spear at the foot
-    foot = [(-6.5, -84), (-4.6, -87), (-6, -92), (-14, -104), (-12.5, -92), (-10.6, -87)]
-    plate(m, B, "Shaft", [arcs(foot, -.05)], flat, .55, .45); m.tube(B, "Gold", [P(-6.9, -82), P(-7.4, -84), P(-8, -86.5)], [1.6, 2.2, 1.5], 10)
-    # thorned wing behind the blade, with cut-outs and a gold inlay
-    wing = [(7, 66), (-4, 63), (-9, 52), (-13, 63), (-20, 57), (-24, 63), (-37, 55), (-33, 66), (-44, 68), (-58, 60), (-52, 73), (-64, 84), (-48, 81), (-43, 87),
-            (-52, 101), (-36, 94), (-30, 90), (-30, 104), (-19, 114), (-19, 99), (-11, 94), (-8, 106), (0, 99), (9, 102), (14, 90)]
-    holes = [[(-14, 72), (-24, 69), (-20, 77), (-24, 86), (-13, 84), (-17, 78)], [(-31, 72), (-44, 75), (-32, 83), (-34, 77)], [(-3, 72), (-8, 77), (-3, 83), (2, 77)]]
-    plate(m, B, "Shaft", [arcs(wing, .10)] + [arcs(h, .12) for h in holes], flat, .75, .55)
-    for s in (1, -1):
-        for a, b in (((-10, 90), (-30, 88)), ((-28, 87), (-46, 75)), ((-10, 67), (-29, 65))):
-            a, b = V(a), V(b); d = b - a; q = V((-d.y, d.x)).normalized()
-            plate(m, B, "Gold", [[a, a + d * .35 + q * .9, b, a + d * .35 - q * .9]], lambda c, s=s: P(c.x, c.y, s * 1.35 + c.z), .15, .1)
-        gem(m, B, "Glow", P(-3, 77, s * .2), (0, s, 0), (0, 0, 1), 3.2, 4.0, 2.6)
-    # barbed spike on top
-    r = [3.0, 3.4, 1.7, 2.9, 1.5, 2.4, 1.2, 1.9, .9, .1]; m.tube(B, "Shaft", [P(0, 94 + i * 2.8) for i in range(10)], r, 8)
-    # crescent blade: black body, bright cutting edge on the inside
-    n, body, edge, line = 40, [], [], []
-    for i in range(n + 1):
-        t = i / n; a = math.radians(100 - 104 * t); c, s = math.cos(a), math.sin(a)
-        o = V((10 + 76 * c, 0, 22 + 74 * s)); q = V((-c, 0, -s * .97)).normalized(); w = 25 * (1 - t) ** .62 * (.80 + .35 * math.sin(math.pi * min(1, t * 1.5))) + .06
-        k = 1 - .8 * t; at = lambda d, side: V(centre) + o + q * (w * d) + V((0, side * k, 0))
-        body.append([at(0, .5), at(.10, 1.5), at(.45, 1.15), at(.74, .6), at(.74, -.6), at(.45, -1.15), at(.10, -1.5), at(0, -.5)])
-        edge.append([at(.72, .55), at(1.0, 0), at(.72, -.55)]); line.append((o + q * (w * .30), w, k))
-    loft(m, B, "Shaft", body); loft(m, B, "Edge", edge)
-    for i in range(4, 30, 4):  # runes along the blade
-        o, w, k = line[i]; d = (line[i + 1][0] - line[i - 1][0]).normalized(); q = V((d.z, 0, -d.x)); size = .09 * w + .5
-        for s in (1, -1):
-            C = V(centre) + o; put = lambda c, s=s: C + d * c.x + q * c.y + V((0, s * (1.32 * k + c.z), 0))
-            plate(m, B, "Glow" if i % 8 else "Gold", [[(-size * 1.7, 0), (0, size * .7), (size * 1.7, 0), (0, -size * .7)]], put, .12, .08)
-    for j in (8, 15, 22):  # thorns on the spine
-        t = j / n; a = math.radians(100 - 104 * t); o = V((10 + 76 * math.cos(a), 22 + 74 * math.sin(a))); d = V((math.sin(a), -math.cos(a))); q = V((math.cos(a), math.sin(a)))
-        plate(m, B, "Shaft", [arcs([o - d * 5 - q * 2, o + d * 5 - q * 2, o - d * 5 + q * (9 - j * .15)], .10)], flat, .3, .3)
 
 # ---------------------------------------------------------------- outfit
 def outfit(m, body, J):

@@ -7,8 +7,3 @@
 .DS_Store
 __pycache__/
 Game/Dist/
-.handoff/.injected
-# Imported from Game/Art when the editor starts
-Game/Content/Characters/
-Game/Content/Collections/
-Game/Content/Developers/
