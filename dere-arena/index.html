@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Дере-Арена</title>
+<meta name="claude:search" content="Дере-Арена: браузерная аниме-игра в жанре арена-шутера 3 на 3, похожая по механикам на Brawl Stars. Пять героинь-чиби с характерами цундере, дередере, яндере, кудере и дандере. Режим «Битва за сердца»: собрать 10 сердец и удержать 15 секунд против ботов. Яркая 3D-графика, работает на телефоне и на компьютере. Anime brawler, gem grab, hero shooter.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<div id="bg"><i></i></div>
+<canvas id="gl"></canvas>
+<canvas id="over"></canvas>
+
+<main id="lobby">
+  <header>
+    <h1>Дере-Арена</h1>
+    <div class="top">
+      <span class="cups" title="Кубки"><svg viewBox="0 0 24 24"><path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v2h3v3H8v-3h3v-2a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3z"/></svg><b id="cups">0</b></span>
+      <button id="level" class="chip"></button>
+      <button id="snd" class="chip" aria-label="Звук"></button>
+    </div>
+  </header>
+  <section id="who">
+    <span id="dere"></span>
+    <h2 id="hname"></h2>
+    <p id="bio"></p>
+    <dl id="stats"></dl>
+  </section>
+  <section id="stage" aria-label="Нажми на героиню, чтобы поговорить"><div id="talk" hidden></div></section>
+  <section id="skills"></section>
+  <nav id="cards"></nav>
+  <div id="go">
+    <button id="info" class="chip">Умения</button>
+    <button id="play"><small>Битва за сердца, 3 на 3</small>В бой!</button>
+  </div>
+</main>
+
+<div id="hud" hidden>
+  <div id="score">
+    <div class="team a"><b id="sa">0</b><i><u id="ba"></u></i></div>
+    <span id="clock">3:30</span>
+    <div class="team b"><i><u id="bb"></u></i><b id="sb">0</b></div>
+  </div>
+  <div id="count" hidden></div>
+  <div id="feed"></div>
+  <button id="pause" class="chip" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <div id="hint"></div>
+  <div id="dead" hidden></div>
+  <div id="stickL" class="stick"><i></i></div>
+  <div id="stickR" class="stick"><i><svg viewBox="0 0 24 24"><path d="M11 2h2v4h-2zM11 18h2v4h-2zM2 11h4v2H2zM18 11h4v2h-4zM12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></svg></i></div>
+  <div id="stickS" class="stick"><i><svg viewBox="0 0 24 24"><path d="M12 21C3 15 2 10 3 7c1.5-4 7-4 9 0 2-4 7.5-4 9 0 1 3 0 8-9 14z"/></svg></i><b>Супер</b></div>
+</div>
+
+<div id="cut"><div><img alt=""><span></span></div></div>
+<div id="banner"></div>
+
+<div id="vs" hidden>
+  <div class="side b"></div><strong>VS</strong><div class="side a"></div>
+</div>
+
+<div id="end" hidden>
+  <h2 id="verdict"></h2>
+  <div id="mvp"><div id="mvpstage"></div><p id="mvpsay"></p></div>
+  <div id="board"></div>
+  <div class="row"><span id="gain"></span><button id="menu" class="chip">В меню</button><button id="again">Ещё бой</button></div>
+</div>
+
+<div id="paused" hidden><div>
+  <h2>Пауза</h2>
+  <p>Собери командой 10 сердец и удержи их 15 секунд. Погибла, значит уронила всё, что несла.</p>
+  <p id="keys"></p>
+  <button id="resume">Продолжить</button><button id="leave" class="chip">Выйти в меню</button>
+</div></div>
+<div id="load">Готовим арену…</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/models.js"></script>
+<script src="js/view.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
