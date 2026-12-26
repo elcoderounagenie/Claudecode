@@ -2,7 +2,8 @@
   "enabledPlugins": {
     "unreal-engine-skills-for-claude-code@claude-plugins-official": true,
     "blender-agent-skills@blender-agent-skills": true,
-    "roblox-skills@roblox-skills": true
+    "roblox-skills@roblox-skills": true,
+    "virality-skills@virality-skills": true
   },
   "extraKnownMarketplaces": {
     "blender-agent-skills": {
@@ -15,6 +16,12 @@
       "source": {
         "source": "github",
         "repo": "RoDesignerAI/roblox-skills"
+      }
+    },
+    "virality-skills": {
+      "source": {
+        "source": "github",
+        "repo": "Intelfy-Co/virality-skills"
       }
     }
   }
