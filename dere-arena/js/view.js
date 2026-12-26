@@ -219,7 +219,7 @@
       if (a) return a;
       a = new G.Actor(u.kind === 'bear' ? 'bear' : u.hero);
       const c = u.isPlayer ? '#4dff88' : TEAM[u.team];
-      a.ring = new T.Mesh(new T.RingGeometry(0.42, u.isPlayer ? 0.56 : 0.52, 36), basic(c, 0.9)); a.ring.rotation.x = -PI / 2; a.ring.position.y = 0.035; a.ring.renderOrder = 1; a.root.add(a.ring);
+      a.ring = new T.Mesh(new T.RingGeometry(0.42, u.isPlayer ? 0.56 : 0.52, 36), basic(c, 0.9)); a.ring.rotation.x = -PI / 2; a.ring.position.y = 0.035; a.ring.renderOrder = 1; a.root.add(a.ring); a.kx = a.kz = 0; a.punch = 0;
       a.bubble = new T.Mesh(new T.SphereGeometry(0.95, 24, 18), basic(TEAM[u.team], 0.28)); a.bubble.position.y = 0.85; a.bubble.renderOrder = 4; a.root.add(a.bubble);
       const ice = new G.Part(); for (let i = 0; i < 7; i++) { const q = i / 7 * TAU; ice.add(new T.OctahedronGeometry(0.3), i % 2 ? '#a5e8ff' : '#dff8ff', { p: [Math.sin(q) * 0.42, 0.35, Math.cos(q) * 0.42], s: [0.7, 2.1 + (i % 3) * 0.5, 0.7], r: [Math.cos(q) * 0.25, 0, -Math.sin(q) * 0.25] }); }
       a.ice = new T.Mesh(ice.build(), new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, depthWrite: false })); a.ice.renderOrder = 4; a.root.add(a.ice);
@@ -237,9 +237,11 @@
         a.seen = seen; a.root.visible = seen;
         a.x = u.px + (u.x - u.px) * alpha; a.z = u.pz + (u.z - u.pz) * alpha;
         if (!seen) continue;
-        a.root.position.set(a.x, 0, a.z); a.rig.rotation.y = 0;
+        const kf = Math.exp(-11 * dt); a.kx *= kf; a.kz *= kf; a.punch = Math.max(0, a.punch - dt * 5);
+        a.root.position.set(a.x + a.kx, 0, a.z + a.kz); a.rig.rotation.y = 0;
+        const pq = Math.sin(a.punch * PI) * 0.13; a.rig.scale.set(1 + pq, 1 - pq, 1 + pq);
         let d = ((u.dir - a.root.rotation.y + PI) % TAU + TAU) % TAU - PI; a.root.rotation.y += d * Math.min(1, dt * 22);
-        const act = m.t - u.attackT < 0.3 ? (m.t - u.attackT) / 0.3 : -1;
+        const act = m.t - u.attackT < 0.38 ? (m.t - u.attackT) / 0.38 : -1;
         a.animate(dt, { speed: u.moving ? 1 : 0, act, stop: u.frozen > 0 });
         a.flash = Math.max(0, a.flash - dt * 6); const f = a.flash; a.mat.emissive.setRGB(f * 0.9, f * 0.35, f * 0.35);
         a.setAlpha(m.inBush(u) ? 0.62 : 1);
@@ -269,7 +271,7 @@
           g.tele = new T.Mesh(new T.CircleGeometry(r, 36), basic(TEAM[o.team], 0.22)); g.tele.rotation.x = -PI / 2; g.tele.position.set(o.x, 0.04, o.z);
           g.rim = new T.Mesh(new T.RingGeometry(r - 0.07, r, 40), basic(TEAM[o.team], 0.85)); g.rim.rotation.x = -PI / 2; g.rim.position.set(o.x, 0.045, o.z); g.add(g.tele, g.rim); return g;
         }
-        const g = this.mesh(shotGeometry(o.a.fx), vbasic, shotOl); g.rotation.y = o.dir; if (o.team === 1) g.scale.setScalar(0.95); return g;
+        const g = this.mesh(shotGeometry(o.a.fx), vbasic, shotOl); g.rotation.y = o.dir; g.scale.setScalar(1.35); return g;
       }, (o, g) => {
         if (o.time) {
           const k = Math.min(1, (o.t + alpha / 60) / o.time); g.body.position.set(o.fx + (o.x - o.fx) * k, 0.8 + Math.sin(k * PI) * 2.6 - k * 0.6, o.fz + (o.z - o.fz) * k); g.body.rotation.set(k * 9, k * 4, 0);
@@ -320,16 +322,24 @@
       const A = u && this.actors.get(u.id), look = u && u.hero && G.LOOK[u.hero];
       const mood = (k, t) => A && look && A.setMood(look[k] || k, t);
       if (e.type === 'hit') {
-        if (A) { A.flash = 1; if (!A.bear && (e.dmg > 300)) A.setMood('hurt', 0.35); }
+        if (A) { A.flash = 1; A.punch = 1; if (e.src) { const q = Math.hypot(u.x - e.src.x, u.z - e.src.z) || 1, f = Math.min(0.3, e.dmg / 4500); A.kx = ((u.x - e.src.x) / q) * f; A.kz = ((u.z - e.src.z) / q) * f; } if (!A.bear && (e.dmg > 300)) A.setMood('hurt', 0.35); }
         if (see(u)) {
-          this.puff(u.x, 0.9, u.z, 4, { colors: ['#fff', '#ffe27a'], speed: 3, size: 0.12, life: 0.3 });
+          this.puff(u.x, 0.9, u.z, 7, { colors: ['#fff', '#ffe27a'], speed: 4.2, size: 0.16, life: 0.34 }); if (e.dmg > 700) this.ring(u.x, u.z, 1.05, '#ffffff', 0.25, 0.22);
           const last = this.pops.find((p) => p.id === u.id && p.t < 0.25 && !p.heal);
           if (last) { last.n += e.dmg; last.t = 0; last.k = Math.min(1.6, last.k + 0.12); } else this.pops.push({ id: u.id, n: e.dmg, t: 0, x: u.x, z: u.z, k: 1, bad: u.team === 0 });
         }
         if (u.isPlayer) this.shake(Math.min(0.22, e.dmg / 5000));
       } else if (e.type === 'heal') {
         if (see(u)) { this.puff(u.x, 0.6, u.z, 3, { color: '#ff8fb0', shape: 'heart', speed: 1, up: 2.4, g: 0, size: 0.1, life: 0.7 }); this.pops.push({ id: u.id, n: Math.round(e.amount), t: 0, x: u.x, z: u.z, k: 0.8, heal: true }); }
-      } else if (e.type === 'attack') { if (A && !A.bear) mood('attack', 0.5); }
+      } else if (e.type === 'attack') {
+        if (A && !A.bear) mood('attack', 0.6);
+        if (A && see(u)) { // отдача и вспышка у руки
+          const sx = Math.sin(u.dir), sz = Math.cos(u.dir); A.kx = -sx * 0.16; A.kz = -sz * 0.16; A.punch = 0.7;
+          this.puff(u.x + sx * 0.7, 0.75, u.z + sz * 0.7, 9, { colors: [u.def.color, u.def.light, '#ffffff'], dir: u.dir, fan: 0.6, speed: 5.5, up: 1, g: 1, size: 0.17, life: 0.32 });
+          const g = new T.RingGeometry(0.55, 0.95, 20, 1, -PI / 2 - 0.55, 1.1); g.rotateX(-PI / 2); const m = new T.Mesh(g, basic(u.def.light, 0.9)); m.position.set(u.x, 0.7, u.z); m.rotation.y = u.dir; m.renderOrder = 3;
+          this.addFx(m, 0.18, (k) => { m.scale.setScalar(0.8 + k * 0.7); m.material.opacity = 0.9 * (1 - k); });
+        }
+      }
       else if (e.type === 'pop') {
         const c = { fire: ['#ff6a1a', '#ffd23f'], sun: ['#ffc81f', '#fff3a8'], dagger: ['#ff8fd0', '#e0218a'], ice: ['#c8f3ff', '#6fcdf5'] }[e.s.a.fx];
         this.puff(e.s.x, 0.7, e.s.z, e.fade ? 3 : 7, { colors: c, speed: e.fade ? 1.2 : 3.6, size: 0.14, life: 0.35 });
@@ -369,6 +379,16 @@
       else if (e.type === 'bite' && see(u)) this.puff(u.x + Math.sin(u.dir) * 0.7, 0.8, u.z + Math.cos(u.dir) * 0.7, 5, { color: '#ffe2b8', speed: 3 });
       else if (e.type === 'frozen') this.puff(u.x, 0.8, u.z, 8, { color: '#dff8ff', speed: 2 });
     }
+    // четыре уголка под соперницей, в которую полетит атака
+    lockOn(u, dt) {
+      if (!this.lock) {
+        this.lock = new T.Group();
+        for (let i = 0; i < 4; i++) { const g = new T.RingGeometry(0.62, 0.78, 10, 1, (i * PI) / 2 + 0.35, PI / 2 - 0.7); g.rotateX(-PI / 2); const q = new T.Mesh(g, basic('#ffffff', 0.95)); q.renderOrder = 2; this.lock.add(q); }
+        this.scene.add(this.lock);
+      }
+      const a = u && this.actors.get(u.id); this.lock.visible = !!(a && a.seen);
+      if (this.lock.visible) { this.lock.position.set(a.x, 0.06, a.z); this.lock.rotation.y += dt * 1.6; this.lock.scale.setScalar(1.05 + Math.sin(this.m.t * 7) * 0.05); }
+    }
     say(u, text, loud) {
       this.bubbles = this.bubbles.filter((b) => b.id !== u.id);
       this.bubbles.push({ id: u.id, text, t: 0, dur: 1.5 + text.length * 0.035, loud, dead: u.dead, x: u.x, z: u.z });
@@ -385,9 +405,9 @@
       const p = this.m.player; this.syncUnits(alpha, dt); this.syncThings(alpha, dt); this.syncCells();
       this.fx = this.fx.filter((f) => { f.t += dt; const k = f.t / f.dur; if (k >= 1) { this.scene.remove(f.mesh); return false; } f.fn(k, f.mesh); return true; });
       // камера: в альбомной видно ~17 клеток по высоте, в портретной ~11 по ширине
-      const a = this.w / this.h, tan = Math.tan(15 * PI / 180), dist = Math.max(23, Math.min(38, 12.4 / (2 * tan * a))) * this.zoom;
+      const a = this.w / this.h, tan = Math.tan(15 * PI / 180), dist = Math.max(this.h < 480 ? 20.5 : 22, Math.min(36, 11.6 / (2 * tan * a))) * this.zoom;
       const vis = tan * dist * a, me = this.actors.get(p.id);
-      const tx = vis * 2 > G.W + 5 ? G.W / 2 + (me.x - G.W / 2) * 0.25 : clamp(me.x, vis - 2.2, G.W - vis + 2.2), tz = clamp(me.z, 6, G.H - (a < 1 ? 6 : 4.5));
+      const tx = vis * 2 > G.W + 5 ? G.W / 2 + (me.x - G.W / 2) * 0.25 : clamp(me.x, vis - 2.2, G.W - vis + 2.2), tz = clamp(me.z - (a < 1 ? 0 : 0.8), 6, G.H - (a < 1 ? 6 : 5));
       const k = Math.min(1, dt * 7); this.focus.x += (tx - this.focus.x) * k; this.focus.z += (tz - this.focus.z) * k;
       this.shakeK *= Math.exp(-7 * dt); const sh = this.shakeK, jx = rnd(-sh, sh), jz = rnd(-sh, sh), pitch = 57 * PI / 180;
       this.cam.position.set(this.focus.x + jx, Math.sin(pitch) * dist, this.focus.z + Math.cos(pitch) * dist + jz); this.cam.lookAt(this.focus.x + jx, 0, this.focus.z + jz); this.cam.updateMatrixWorld();
@@ -401,7 +421,7 @@
       const m = this.m, U = clamp(Math.min(this.w, this.h) / 620, 0.72, 1.25), v = V(0, 0, 0);
       const at = (x, y, z) => { v.set(x, y, z).project(this.cam); return [(v.x * 0.5 + 0.5) * this.w, (-v.y * 0.5 + 0.5) * this.h]; };
       const text = (s, x, y, size, fill, font = 'Dela Gothic One') => { g.font = `${size}px "${font}", "M PLUS Rounded 1c", sans-serif`; g.lineWidth = Math.max(3, size * 0.28); g.strokeStyle = '#2b1230'; g.strokeText(s, x, y); g.fillStyle = fill; g.fillText(s, x, y); };
-      g.clearRect(0, 0, this.w, this.h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      this.empty = Math.max(0, (this.empty || 0) - dt); g.clearRect(0, 0, this.w, this.h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       const order = m.units.filter((u) => { const a = this.actors.get(u.id); return a && a.seen; }).sort((a, b) => a.z - b.z);
       for (const u of order) {
         const a = this.actors.get(u.id), [x, y] = at(a.x, u.kind === 'bear' ? 1.75 : 1.98, a.z), w = (u.isPlayer ? 66 : 58) * U, h = 10 * U, c = u.isPlayer ? '#4be07d' : u.team ? '#ff4662' : '#3fb1ff';
@@ -410,7 +430,7 @@
         g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w * clamp(a.hpShow / u.max, 0, 1), h, 3.5); g.fill();
         g.fillStyle = c; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w * clamp(u.hp / u.max, 0, 1), h, 3.5); g.fill();
         text(String(Math.ceil(u.hp)), x, y - 0.5, 10.5 * U, '#fff');
-        if (u.isPlayer) for (let i = 0; i < 3; i++) { const q = (w - 6) / 3, x0 = x - w / 2 + i * (q + 3), k = clamp(u.ammo - i, 0, 1); g.fillStyle = '#2b1230'; g.beginPath(); g.roundRect(x0 - 1.5, y + h / 2 + 3, q + 3, 7 * U, 3); g.fill(); g.fillStyle = k >= 1 ? '#ffb02e' : '#a87a4a'; if (k > 0) { g.beginPath(); g.roundRect(x0, y + h / 2 + 4.5, q * k, 7 * U - 3, 2); g.fill(); } }
+        if (u.isPlayer) for (let i = 0; i < 3; i++) { const q = (w - 6) / 3, x0 = x - w / 2 + i * (q + 3), k = clamp(u.ammo - i, 0, 1); g.fillStyle = this.empty > 0 ? '#ff2f4e' : '#2b1230'; g.beginPath(); g.roundRect(x0 - 1.5, y + h / 2 + 3, q + 3, 7 * U, 3); g.fill(); g.fillStyle = k >= 1 ? '#ffb02e' : '#a87a4a'; if (k > 0) { g.beginPath(); g.roundRect(x0, y + h / 2 + 4.5, q * k, 7 * U - 3, 2); g.fill(); } }
         if (u.kind === 'hero') { text(u.isPlayer ? 'Ты' : u.def.name, x, y - 15 * U, 12 * U, c); }
         if (u.hearts > 0) { const hx = x, hy = y - 36 * U, r = 13 * U; G.heartPath(g, hx, hy, r + 3.5); g.fillStyle = '#2b1230'; g.fill(); G.heartPath(g, hx, hy, r); g.fillStyle = '#ff3d72'; g.fill(); text(String(u.hearts), hx, hy - 1, 14 * U, '#fff'); }
       }

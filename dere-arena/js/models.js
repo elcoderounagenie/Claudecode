@@ -493,7 +493,7 @@
       const J = this.j; this.t += dt;
       const t = this.t, lerp = (o, k, v, s = 14) => { o[k] += (v - o[k]) * Math.min(1, dt * s); };
       this.run = (this.run || 0) + (speed - (this.run || 0)) * Math.min(1, dt * 12);
-      const r = this.run, ph = t * 13, sw = Math.sin(ph) * r;
+      const r = this.run, ph = t * 10.5, sw = Math.sin(ph) * r;
       J.legL.rotation.x = sw * 0.95; J.legR.rotation.x = -sw * 0.95;
       this.rig.position.y = Math.abs(Math.cos(ph)) * 0.07 * r + (this.hop || 0);
       J.torso.rotation.x = r * 0.14 + (this.lean || 0);

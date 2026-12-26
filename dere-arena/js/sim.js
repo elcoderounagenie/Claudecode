@@ -204,7 +204,7 @@
 
     // ---------- атаки ----------
     attack(u, dx, dz, d) {
-      if (u.dead || u.frozen > 0 || u.ammo < 1 || this.over || this.t - u.attackT < 0.28) return false;
+      if (u.dead || u.frozen > 0 || u.ammo < 1 || this.over || this.t - u.attackT < R.attackGap) return false;
       const a = u.def.attack, len = Math.hypot(dx, dz) || 1;
       dx /= len; dz /= len;
       u.ammo -= 1; u.attackT = this.t; u.lastShot = this.t; u.reveal = this.t; u.shield = 0;
@@ -355,7 +355,7 @@
         if (u.hero === 'akane' && u.hp / u.max < 0.4) sp *= 1.18;
         u.x += mx * k * sp * dt; u.z += mz * k * sp * dt;
         u.moving = true;
-        if (this.t - u.attackT > 0.35) {
+        if (this.t - u.attackT > 0.42) {
           const want = Math.atan2(mx, mz);
           let d = ((want - u.dir + Math.PI) % TAU + TAU) % TAU - Math.PI;
           u.dir += d * Math.min(1, dt * 14);
@@ -383,8 +383,9 @@
       if (inp.sup) { const s = inp.sup; inp.sup = null; this.useSuper(u, s.x, s.z, s.d); }
       if (inp.attack) {
         const a = inp.attack;
-        if (u.ammo < 1 || this.t - u.attackT >= 0.28) inp.attack = null;
-        this.attack(u, a.x, a.z, a.d);
+        const done = this.attack(u, a.x, a.z, a.d);
+        // нажатие чуть раньше времени не пропадает, а ждёт до a.until
+        if (done || !(a.until > this.t)) inp.attack = null;
       }
     }
 
@@ -466,12 +467,28 @@
     let best = null, bd = 1e9;
     for (const o of m.units) {
       if (o.dead || o.team === u.team || !m.visible(u.team, o)) continue;
-      const d = dist(o, u) + (o.kind === 'bear' ? 1.5 : 0);
+      let d = dist(o, u) + (o.kind === 'bear' ? 1.5 : 0);
+      if (!useSuper && a.kind !== 'lob' && !m.clear(u.x, u.z, o.x, o.z, 0)) d += 5; // за стеной — в последнюю очередь
       if (d < bd) { bd = d; best = o; }
     }
     if (useSuper && a.kind === 'healzone') return { x: 0, z: u.team ? -1 : 1, d: 0.5 };
-    if (!best || bd > a.range + 2.5) return { x: Math.sin(u.dir), z: Math.cos(u.dir), d: a.range * 0.7 };
-    return G.aimAt(m, u, best, a);
+    if (!best || dist(best, u) > a.range + 0.6) return { x: Math.sin(u.dir), z: Math.cos(u.dir), d: a.range * 0.7 };
+    return Object.assign(G.aimAt(m, u, best, a), { o: best });
+  };
+
+  // Помощь в прицеле: если целишься почти во врага, доводит до него
+  G.assist = function (m, u, aim, useSuper) {
+    const a = useSuper ? u.def.sup : u.def.attack, spot = a.kind === 'lob' || a.kind === 'freeze';
+    if (a.kind === 'healzone' || a.kind === 'bear') return aim;
+    let best = null, bd = 1;
+    for (const o of m.units) {
+      if (o.dead || o.team === u.team || !m.visible(u.team, o) || dist(o, u) > a.range + 0.8) continue;
+      const q = G.aimAt(m, u, o, a);
+      let d = Math.abs(Math.atan2(aim.x * q.z - aim.z * q.x, aim.x * q.x + aim.z * q.z)) / 0.24;
+      if (spot) { const k = aim.d / (Math.hypot(aim.x, aim.z) || 1); d = Math.hypot(aim.x * k - q.x, aim.z * k - q.z) / 1.7; }
+      if (d < bd) { bd = d; best = Object.assign(q, { o }); }
+    }
+    return best ? Object.assign({}, aim, best) : aim;
   };
 
   G.aimAt = function (m, u, o, a) {

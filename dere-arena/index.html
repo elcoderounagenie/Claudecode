@@ -5,7 +5,7 @@
 <title>Дере-Арена</title>
 <meta name="claude:search" content="Дере-Арена: браузерная аниме-игра в жанре арена-шутера 3 на 3, похожая по механикам на Brawl Stars. Пять героинь-чиби с характерами цундере, дередере, яндере, кудере и дандере. Режим «Битва за сердца»: собрать 10 сердец и удержать 15 секунд против ботов. Яркая 3D-графика, работает на телефоне и на компьютере. Anime brawler, gem grab, hero shooter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="menu">
@@ -20,6 +20,7 @@
       <span class="cups" title="Кубки"><svg viewBox="0 0 24 24"><path d="M6 3h12v2h3v3a4 4 0 0 1-4 4 5 5 0 0 1-4 3v2h3v3H8v-3h3v-2a5 5 0 0 1-4-3 4 4 0 0 1-4-4V5h3z"/></svg><b id="cups">0</b></span>
       <button id="level" class="chip"></button>
       <button id="snd" class="chip" aria-label="Звук"></button>
+      <button id="gear" class="chip" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M3 6h9v2H3zM18 6h3v2h-3zM13 4h4v6h-4zM3 16h3v2H3zM12 16h9v2h-9zM7 14h4v6H7z"/></svg></button>
     </div>
   </header>
   <section id="who">
@@ -69,9 +70,14 @@
 
 <div id="paused" hidden><div>
   <h2>Пауза</h2>
-  <p>Собери командой 10 сердец и удержи их 15 секунд. Погибла, значит уронила всё, что несла.</p>
+  <p>Собери командой 10 сердец и удержи их 15 секунд. Кто погибает, роняет всё, что нёс.</p>
   <p id="keys"></p>
-  <button id="resume">Продолжить</button><button id="leave" class="chip">Выйти в меню</button>
+  <button id="resume">Продолжить</button><button id="gear2" class="chip">Настройки</button><button id="leave" class="chip">Выйти в меню</button>
+</div></div>
+<div id="settings" hidden><div>
+  <h2>Настройки</h2>
+  <div id="opts"></div>
+  <div class="row"><button id="full" class="chip">На весь экран</button><button id="done">Готово</button></div>
 </div></div>
 <div id="load">Готовим арену…</div>
 
