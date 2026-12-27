@@ -67,7 +67,7 @@
     const home = u.team === 0 ? G.H - 1.5 : 1.5;
     const hpk = u.hp / u.max;
     const foes = [], pals = [];
-    for (const o of m.units) if (!o.dead && o !== u) (o.team === u.team ? pals : foes).push(o);
+    for (const o of m.units) if (!o.dead && !o.air && o !== u) (o.team === u.team ? pals : foes).push(o);
     const seen = foes.filter((o) => m.visible(u.team, o));
 
     // ---- кого бьём ----
@@ -90,6 +90,8 @@
     if (hpk < p.retreat && threatened) s.flee = true;
     const mine = m.teamHearts(u.team), theirs = m.teamHearts(1 - u.team);
     const holding = m.lead === u.team, losing = m.lead === 1 - u.team;
+    const zone = m.mode === 'zone', ko = m.mode === 'knockout', cx = G.W / 2, cz = G.H / 2;
+    const outside = ko && Math.hypot(u.x - cx, u.z - cz) > m.storm - 1.2 && m.roundT > G.STORM.from - 3;
     if (losing && hpk > 0.3) s.flee = false;
 
     // ---- куда идём ----
@@ -100,18 +102,27 @@
       if (pals.some((o) => o.kind === 'hero' && dist(o, h) + 0.5 < d)) d += 5;
       if (d < hd) { hd = d; heart = h; }
     }
-    if (s.flee) {
+    // бонус рядом: подойти, если нужен
+    let item = null;
+    for (const i of m.items) { const d = dist(i, u); if (d < 6 && (i.type !== 'food' || hpk < 0.8) && !(target && td < 3)) item = i; }
+    if (outside) { mode = 'storm'; gx = cx + (u.x - cx) * 0.2; gz = cz + (u.z - cz) * 0.2; }
+    else if (item && (hpk < 0.6 || !zone)) { mode = 'item'; gx = item.x; gz = item.z; }
+    else if (s.flee) {
       mode = 'flee'; gx = u.x + (target ? Math.sign(u.x - target.x) * 2 : 0); gz = home;
     } else if (holding && u.hearts > 0) {
       mode = 'hold'; gx = 7 + u.slot * 3; gz = home + (u.team === 0 ? -5 : 5);
       if (target && td < range) mode = 'fight';
     } else if (heart && hd < 9 * p.greed + 2 && !(target && td < 3)) {
       mode = 'heart'; gx = heart.x; gz = heart.z;
+    } else if (zone) { // держим сцену: дальнобойные у края, остальные в середине
+      const inside = dist(u, { x: cx, z: cz }) < G.ZONE.r - 0.3, k = p.pref > 5 ? 1.7 : 0.7, a = u.slot * 2.1 + (u.team ? 0 : Math.PI);
+      mode = 'stage'; gx = cx + Math.cos(a) * k; gz = cz + Math.sin(a) * k;
+      if (target && td < range && (inside || p.pref > 5)) mode = 'fight';
     } else if (losing) {
       const c = foes.filter((o) => o.hearts > 0).sort((a, b) => b.hearts - a.hearts)[0];
       if (c) { mode = 'hunt'; gx = c.x; gz = c.z; }
     }
-    if (target && td < range + 2.5 && (mode === 'mid' || mode === 'fight' || (mode === 'hunt' && td < range))) mode = 'fight';
+    if (target && td < range + 2.5 && ((mode === 'stage' && td < 3.5) || mode === 'mid' || mode === 'fight' || (mode === 'hunt' && td < range))) mode = 'fight';
 
     if (mode === 'fight') {
       // держим свою любимую дистанцию и ходим боком
@@ -123,12 +134,13 @@
       gx = target.x + nx * want - nz * s.strafe * 1.6;
       gz = target.z + nz * want + nx * s.strafe * 1.6;
       if (!sight) { gx = target.x; gz = target.z; }
+      if (zone) { const d = Math.hypot(gx - cx, gz - cz), k = G.ZONE.r - 0.5; if (d > k) { gx = cx + (gx - cx) / d * k; gz = cz + (gz - cz) / d * k; } }
       if (!m.free(clamp(gx, 0.5, G.W - 0.5), clamp(gz, 0.5, G.H - 0.5), 0.34)) { s.strafe *= -1; }
     } else if (mode === 'mid') {
       // дандере и кудере ждут в стороне, остальные стоят у алтаря
       const side = u.team === 0 ? 1 : -1;
       gx += (u.slot - 1) * 3; gz += side * (p.push < 0.6 ? 4 : 1.6 * (2 - p.push));
-      if (u.hero === 'midori') { gx = u.slot === 2 ? 15.5 : 5.5; gz = G.H / 2 + side * 0.6; }
+      if (u.hero === 'midori' && m.mode === 'hearts' && m.mapId === 'garden') { gx = u.slot === 2 ? 15.5 : 5.5; gz = G.H / 2 + side * 0.6; }
     }
     gx = clamp(gx, 0.5, G.W - 0.5); gz = clamp(gz, 0.5, G.H - 0.5);
     steer(m, u, gx, gz);
@@ -145,12 +157,15 @@
       const d = dist(l, u) || 1; u.input.mx = (u.x - l.x) / d; u.input.mz = (u.z - l.z) / d; s.next = 0.25; break;
     }
 
+    if (u.root > 0) u.input.mx = u.input.mz = 0;
+
     // ---- стрельба ----
     const jitter = (o) => { const a = (m.rand() + m.rand() - 1) * L.aim, c = Math.cos(a), q = Math.sin(a); return { x: o.x * c - o.z * q, z: o.x * q + o.z * c, d: o.d * (1 + (m.rand() - 0.5) * L.aim) }; };
     if (target && sight && td < range * 0.97 && !(u.shield > 0.4 && td > range * 0.8)) {
       const patient = u.hero === 'yuki' ? u.ammo >= 1 : u.ammo >= (td < range * 0.6 ? 1 : 1.6);
       if (patient) u.input.attack = jitter(G.aimAt(m, u, target, u.def.attack));
     }
+    if (u.gcd <= 0) gadgetLogic(m, u, target, td, sight, hpk, pals, seen, mode);
     if (u.sup >= 1) superLogic(m, u, target, td, sight, hpk, pals, seen, jitter);
   };
 
@@ -172,18 +187,47 @@
     if (S.kind === 'dash' && td < S.range && (target.hp <= S.dmg * 1.3 || (hpk < 0.5 && hpk > 0.15) || target.hearts > 3)) {
       const a = G.aimAt(m, u, target, S); u.input.sup = { x: a.x, z: a.z, d: a.d + 1 };
     }
-    if (S.kind === 'freeze' && td < S.range) {
+    if (S.kind === 'court') { const n = seen.filter((o) => dist(o, u) < S.radius).length; if (n > 1 || (n && (hpk < 0.55 || target.hp < target.max * 0.5))) u.input.sup = { x: 0, z: 1, d: 1 }; }
+    if (S.kind === 'leap' && td < S.range && (target.hp <= S.dmg * 1.4 || target.hearts > 3 || (hpk > 0.5 && td > 3))) u.input.sup = jitter(G.aimAt(m, u, target, S));
+    if ((S.kind === 'freeze' || S.kind === 'hole') && td < S.range) {
       const n = seen.filter((o) => dist(o, target) < S.radius).length;
       if (n > 1 || td < 5 || target.hearts > 3) u.input.sup = jitter(G.aimAt(m, u, target, S));
     }
     if (S.kind === 'bear' && td < 8) { const a = G.aimAt(m, u, target, S); u.input.sup = { x: a.x, z: a.z, d: Math.min(S.range, td * 0.6) }; }
   }
 
+  // Когда нажимать гаджет. Не идеально вовремя: на лёгком уровне боты часто про него забывают.
+  function gadgetLogic(m, u, target, td, sight, hpk, pals, seen, mode) {
+    const g = u.gadget, L = u.level;
+    if (m.rand() > (L.dodge < 0.1 ? 0.15 : 0.45)) return;
+    const go = (x, z) => (u.input.gad = { x, z });
+    const tx = target ? target.x - u.x : 0, tz = target ? target.z - u.z : 0;
+    const hot = target && td < u.def.attack.range, close = target && td < 3;
+    switch (g.kind) {
+      case 'rush': if (target && td < 4 && td > 1 && hpk > 0.35 && m.clear(u.x, u.z, target.x, target.z, 0.3)) go(tx, tz); break;
+      case 'ignite': if (hot && u.ammo >= 1 && td < 3.8) go(0, 0); break;
+      case 'cheer': if (pals.concat(u).filter((o) => o.kind === 'hero' && dist(o, u) < g.r).reduce((k, o) => k + Math.min(g.heal, o.max - o.hp), 0) > 1500) go(0, 0); break;
+      case 'flash': if (seen.filter((o) => dist(o, u) < 3).length > 1 || (close && hpk < 0.5)) go(0, 0); break;
+      case 'stealth': if ((mode === 'flee' && td < 6) || (target && td > 5 && td < 9 && hpk > 0.6)) go(0, 0); break;
+      case 'behind': if (target && td < g.range && td > 2 && u.ammo >= 2 && hpk > 0.45) go(tx, tz); break;
+      case 'wall': if (target && sight && td < 5 && hpk < 0.65) go(tx, tz); break;
+      case 'hop': if (close) go(tx, tz); break;
+      case 'tea': if (u.max - u.hp > g.heal * 0.9 || (hpk < 0.7 && m.units.some((o) => o.owner === u))) go(0, 0); break;
+      case 'hedge': if (hot && hpk < 0.6) go(0, 0); break;
+      case 'reflect': if (m.shots.some((s) => s.team !== u.team && dist(s, u) < 3 && (u.x - s.x) * s.vx + (u.z - s.z) * s.vz > 0)) go(0, 0); break;
+      case 'guard': if (hot && hpk < 0.75) go(0, 0); break;
+      case 'sprint': if (mode === 'flee' || mode === 'heart' || mode === 'hunt') go(0, 0); break;
+      case 'triple': if (hot && td < 5.5) go(tx, tz); break;
+      case 'blink': if (mode === 'flee' && target) go(-tx, -tz); break;
+      case 'trap': if (close || mode === 'hold' || (mode === 'stage' && m.rand() < 0.2)) go(0, 0); break;
+    }
+  }
+
   G.thinkBear = function (m, b, dt) {
     b.life -= dt; b.bite -= dt;
     if (b.life <= 0) { m.kill(b); return; }
     let t = null, bd = 10;
-    for (const o of m.units) if (!o.dead && o.team !== b.team && m.visible(b.team, o)) { const d = dist(o, b); if (d < bd) { bd = d; t = o; } }
+    for (const o of m.units) if (!o.dead && !o.air && o.team !== b.team && m.visible(b.team, o)) { const d = dist(o, b); if (d < bd) { bd = d; t = o; } }
     b.ai.next = (b.ai.next || 0) - dt;
     if (t && bd < 1.05) {
       b.input.mx = b.input.mz = 0; b.dir = Math.atan2(t.x - b.x, t.z - b.z);

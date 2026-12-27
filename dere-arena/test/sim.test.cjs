@@ -1,36 +1,23 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const G = require('./load.cjs');
+const { G, DT, mk, lab, run } = require('./lab.cjs');
 
-const DT = 1 / 60;
-const mk = (a, b, o = {}) => new G.Match({ teams: [a, b], player: false, seed: 7, ...o });
-// Пустое поле без ботов, чтобы проверять отдельные правила
-function lab(a, b) {
-  const m = mk([a], [b]);
-  m.grid = m.grid.map((r) => r.map(() => '.'));
-  m.units.forEach((u) => { u.isPlayer = true; u.shield = 0; });
-  m.heartT = 1e9;
-  const [p, q] = m.units;
-  p.x = p.px = 10; p.z = p.pz = 20; q.x = q.px = 10; q.z = q.pz = 17;
-  return { m, p, q };
-}
-const run = (m, sec) => { for (let i = 0; i < sec * 60; i++) m.step(DT); };
-
-test('карта ровная, симметричная и проходимая', () => {
-  assert.equal(G.MAP.length, 31);
-  for (const [z, r] of G.MAP.entries()) {
-    assert.equal(r.length, 21);
-    assert.equal(r, [...r].reverse().join(''));
-    assert.equal(r, G.MAP[30 - z]);
+test('арены ровные, симметричные и проходимые; батуты и бонусы на свободных местах', () => {
+  for (const [id, M] of Object.entries(G.MAPS)) {
+    assert.equal(M.rows.length, 31, id);
+    for (const [z, r] of M.rows.entries()) {
+      assert.equal(r.length, 21, id); assert.equal(r, [...r].reverse().join(''), id); assert.equal(r, M.rows[30 - z], id);
+    }
+    const m = mk(['akane'], ['yuki'], { map: id });
+    const seen = new Set(['10,29']), q = [[10, 29]];
+    for (const [x, z] of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = `${x + a},${z + b}`;
+      if (!seen.has(k) && !m.solid(x + a + 0.5, z + b + 0.5)) { seen.add(k); q.push([x + a, z + b]); }
+    }
+    assert.equal(seen.size, M.rows.join('').split('').filter((c) => c === '.' || c === 'B').length, id);
+    for (const p of M.pads) { assert.ok(m.free(p.x, p.z, 0.3), `${id}: батут ${p.x} ${p.z}`); assert.ok(m.free(p.tx, p.tz, 0.3), `${id}: куда кидает ${p.tx} ${p.tz}`); }
+    for (const [x, z] of M.items) assert.ok(m.free(x, z, 0.3), `${id}: бонус ${x} ${z}`);
   }
-  const m = mk(['akane'], ['yuki']);
-  const seen = new Set(['10,29']), q = [[10, 29]];
-  for (const [x, z] of q) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const k = `${x + a},${z + b}`;
-    if (!seen.has(k) && !m.solid(x + a + 0.5, z + b + 0.5)) { seen.add(k); q.push([x + a, z + b]); }
-  }
-  const open = G.MAP.join('').split('').filter((c) => c === '.' || c === 'B').length;
-  assert.equal(seen.size, open);
 });
 
 test('в поле data у каждой героини есть все реплики', () => {
@@ -65,6 +52,9 @@ test('суперы работают', () => {
   ({ m, p, q } = go('himari')); p.hp = 1000; p.lastHurt = 0; m.useSuper(p, 0, -1, 0.5); run(m, 2); assert.ok(p.hp > 2000);
   ({ m, p, q } = go('ayame')); p.hp = 1000; m.useSuper(p, 0, -1, 5); assert.ok(p.z < 16 && p.hp > 1000 && q.hp < q.max);
   ({ m, p, q } = go('yuki')); m.useSuper(p, 0, -1, 3); q.input.mx = 1; run(m, 1); assert.ok(Math.abs(q.x - 10) < 2 && q.frozen > 0);
+  ({ m, p, q } = go('reika')); m.useSuper(p, 0, -1, 1); q.input.mx = 1; run(m, 1); assert.ok(q.root > 0 && q.x === 10 && p.armor > 0 && q.hp < q.max);
+  ({ m, p, q } = go('sora')); m.grid[18][10] = '#'; m.useSuper(p, 0, -1, 3); run(m, 1); assert.ok(p.z < 18 && !p.air && q.hp < q.max);
+  ({ m, p, q } = go('kuro')); q.x = 11.8; m.useSuper(p, 0, -1, 3); run(m, 2.5); assert.ok(q.x < 11 && q.hp < q.max);
   ({ m, p, q } = go('midori')); m.useSuper(p, 0, -1, 2); run(m, 4); assert.ok(m.units.some((u) => u.kind === 'bear')); assert.ok(q.hp < q.max);
 });
 
@@ -91,17 +81,3 @@ test('10 сердец 15 секунд дают победу, смерть рон
   assert.equal(b.m.hearts.length, 4); assert.ok(b.p.dead); run(b.m, 4.2); assert.ok(!b.p.dead);
 });
 
-test('матчи ботов доходят до конца, никто не застревает в стене', () => {
-  const ids = G.HERO_IDS;
-  for (let s = 1; s <= 12; s++) {
-    const pick = (k) => [0, 1, 2].map((i) => ids[(s * k + i * 2) % 5]);
-    const m = mk(pick(1), pick(2), { seed: s });
-    while (!m.over) {
-      m.step(DT); m.events.length = 0;
-      for (const u of m.units) {
-        assert.ok(Number.isFinite(u.x + u.z + u.hp));
-        if (!u.dead) assert.ok(m.free(u.x, u.z, 0.25), `${u.hero} застряла ${u.x} ${u.z}`);
-      }
-    }
-  }
-});

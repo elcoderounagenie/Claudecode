@@ -218,10 +218,20 @@
     else if (m === 'love') { both({ heart: 1, iris: 1.06, dull: 1 }); brow(-0.3, 0.04); mouth('open'); }
     else if (m === 'calm') { both({ lid: 0.34 }); brow(0.05, -0.04); mouth('line'); }
     else if (m === 'soft') { arc(-1, -0.8); arc(1, -0.8); brow(-0.2); mouth('smile'); }
+    else if (m === 'proud') { both({ lid: 0.26 }); brow(0.25, 0.04); mouth('cat'); }
+    else if (m === 'laugh') { arc(-1, 1); arc(1, 1); brow(0.5, 0.05); mouth('big'); }
+    else if (m === 'smug') { both({ lid: 0.2 }); brow(0.6, 0.02); mouth('grin'); }
+    else if (m === 'spark') { both({ iris: 1.1 }); brow(0.35, 0.04); mouth('big'); }
     else if (m === 'hurt') {
       g.strokeStyle = ink; g.lineWidth = 14;
       for (const s of [-1, 1]) { const x = X(0.42 * s), y = Y(-0.08); g.beginPath(); g.moveTo(x + s * 44, y - 36); g.lineTo(x - s * 34, y); g.lineTo(x + s * 44, y + 36); g.stroke(); }
       brow(-0.7); mouth('wave');
+    }
+    if (st.patch) { // повязка с печатью
+      const x = X(0.42), y = Y(-0.05);
+      g.strokeStyle = '#1c1030'; g.lineWidth = 13; g.beginPath(); g.moveTo(x - 60, y - 40); g.lineTo(X(-0.9), Y(0.6)); g.moveTo(x + 60, y - 30); g.lineTo(X(1), Y(0.2)); g.stroke();
+      g.fillStyle = '#1c1030'; g.beginPath(); g.moveTo(x - 82, y - 62); g.quadraticCurveTo(x, y - 92, x + 80, y - 56); g.quadraticCurveTo(x + 78, y + 66, x, y + 92); g.quadraticCurveTo(x - 82, y + 62, x - 82, y - 62); g.fill();
+      g.strokeStyle = '#a97bff'; g.lineWidth = 6; g.beginPath(); for (let i = 0; i <= 5; i++) { const a = -PI / 2 + i * PI * 0.8; g.lineTo(x + Math.cos(a) * 42, y + Math.sin(a) * 42); } g.stroke(); g.beginPath(); g.arc(x, y, 50, 0, 7); g.stroke();
     }
     const tex = new T.CanvasTexture(cv); tex.anisotropy = 4; tex.generateMipmaps = true;
     return tex;
@@ -250,6 +260,12 @@
       win: 'soft', kill: 'calm', attack: 'calm', talk: 'calm', heal: 'shy' },
     midori: { hair: ['#62cf95', '#22936c', '#c8f7cf'], lash: '#0c3a30', brow: '#2b8c66', eye: ['#5c3210', '#d18a2c', '#ffe59a'], slant: -0.8, blush: 0.65, idle: 'timid',
       win: 'joy', kill: 'shy', attack: 'timid', talk: 'shy', heal: 'shy' },
+    reika: { hair: ['#ff9cc2', '#d9457f', '#ffe3ee'], lash: '#5a1233', brow: '#b8386c', eye: ['#5a3a00', '#e8a51c', '#fff0a0'], slant: 0.9, blush: 0.4, idle: 'proud',
+      win: 'laugh', kill: 'laugh', attack: 'angry', talk: 'proud', heal: 'shy' },
+    sora: { hair: ['#2fd0d0', '#0f7f9c', '#c9fff4'], lash: '#0b3346', brow: '#14788c', eye: ['#7a2a06', '#ff8a2a', '#ffe08a'], slant: 0.2, blush: 0.45, idle: 'smile', fang: true,
+      win: 'joy', kill: 'joy', attack: 'spark', talk: 'spark', heal: 'joy' },
+    kuro: { hair: ['#efe6ff', '#9b73ff', '#ffffff'], lash: '#26124f', brow: '#8a6cc9', eye: ['#5a0a1e', '#e8264a', '#ffb0a0'], slant: 0.7, blush: 0.4, idle: 'smug', patch: true,
+      win: 'laugh', kill: 'smug', attack: 'angry', talk: 'smug', heal: 'shy' },
   };
   G.LOOK = LOOK;
 
@@ -418,6 +434,64 @@
       part('weapon').add(box(0.36, 0.46, 0.05), '#8a2f4a', { p: [0, 0.05, 0.055] }).add(box(0.36, 0.46, 0.03), '#8a2f4a', { p: [0, 0.05, -0.05] }).add(box(0.34, 0.43, 0.09), '#fff6df', { p: [-0.012, 0.05, 0] })
         .add(box(0.04, 0.46, 0.13), '#6d1f38', { p: [0.17, 0.05, 0] }).add(G.heartGeo(0.07, 0.2), '#ffd23f', { p: [0, 0.06, 0.09] });
     }
+    if (id === 'reika') {
+      // розовые локоны-спирали, корона, бальное платье, золотой веер
+      [[-60, 0.12, 0], [-36, 0.125, 8, -42], [-12, 0.12, 15, -20], [12, 0.12, 15, 20], [36, 0.125, 8, 42], [60, 0.12, 0]].forEach((b) => bang(...b));
+      for (let a = 96; a <= 264; a += 21) { const q = a * PI / 180; H(lock([hp(a, 72, 1.0), hp(a, 35, 1.1), hp(a, 0, 1.14), [Math.sin(q) * 0.43, -0.22, Math.cos(q) * 0.4]], 0.115, { flat: 0.5, tip: 0.3 })); }
+      const drill = (x, y, z, k) => { for (let i = 0; i < 6; i++) tail.add(ball((0.135 - i * 0.015) * k, 16, 10), (v) => (Math.sin(v.y * 40) > 0.35 ? h3 : hairC(-0.7, 0.1)(v)), { p: [x * (1 + i * 0.05), y - i * 0.105 * k, z + Math.sin(i * 1.2) * 0.015], s: [1.12, 0.62, 1.05], r: [0, 0, (x > 0 ? 1 : -1) * 0.42] }); };
+      for (const q of [-1, 1]) { H(lock([hp(q * 72, 45), hp(q * 80, 8, 1.12), [q * 0.42, -0.16, 0.12]], 0.085)); drill(q * 0.46, 0.06, -0.02, 1.08); drill(q * 0.36, -0.02, -0.26, 0.9); }
+      // корона
+      head.add(new T.CylinderGeometry(0.17, 0.15, 0.09, 24, 1, true), '#ffcf3a', { p: [0.06, 0.47, 0.02], r: [0.06, 0, -0.14] }).add(new T.TorusGeometry(0.152, 0.022, 8, 24), '#e8a51c', { p: [0.054, 0.43, 0.02], r: [PI / 2 + 0.06, 0.14, 0] });
+      for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2; head.add(new T.ConeGeometry(0.045, 0.13, 6), '#ffcf3a', { p: [0.07 + Math.sin(a) * 0.165, 0.55 - Math.sin(a) * 0.022, 0.02 + Math.cos(a) * 0.165], r: [0.06, 0, -0.14] }).add(ball(0.024, 8, 6), i % 2 ? '#ff4f7f' : '#ffffff', { p: [0.08 + Math.sin(a) * 0.168, 0.62 - Math.sin(a) * 0.022, 0.02 + Math.cos(a) * 0.168] }); }
+      legs('#ffffff', '#c21f57', { sockTop: 0.3, sole: '#ffcf3a' });
+      skirt(0.145, 0.4, 0.18, -0.14, '#c21f57', 10, 0.026); skirt(0.15, 0.35, 0.18, -0.05, '#ffffff', 10, 0.024);
+      torso.add(new T.TorusGeometry(0.41, 0.02, 8, 48), '#ffcf3a', { p: [0, -0.14, 0], r: [PI / 2, 0, 0] });
+      chest('#c21f57'); torso.add(ball(0.145, 20, 8), '#ffffff', { p: [0, 0.39, 0], s: [1.08, 0.34, 0.96] });
+      for (const y of [0.1, 0.18, 0.26]) torso.add(ball(0.018, 8, 6), '#ffcf3a', { p: [0, y, 0.155] });
+      bow(torso, '#ffcf3a', [0, 0.34, 0.15], 0.075); bow(torso, '#ff9cc2', [0, 0.2, -0.17], 0.19, [0, PI, 0]);
+      arms('#ffffff', { cuff: '#ffcf3a', hand: '#ffffff', r: 0.055 }); for (const n of ['armUL', 'armUR']) part(n).add(ball(0.1, 14, 10), '#c21f57', { p: [0, -0.02, 0], s: [1, 0.9, 1] });
+      const w = part('weapon'); for (let i = 0; i < 9; i++) { const a = -0.95 + i * 0.2375; w.add(box(0.085, 0.36, 0.014), i % 2 ? '#ffe9b0' : '#ff7fb0', { p: [Math.sin(a) * 0.23, Math.cos(a) * 0.23, i * 0.003], r: [0, 0, -a] }).add(box(0.09, 0.05, 0.02), '#ffcf3a', { p: [Math.sin(a) * 0.41, Math.cos(a) * 0.41, i * 0.003], r: [0, 0, -a] }); }
+      w.add(ball(0.03, 8, 6), '#c21f57');
+    }
+    if (id === 'sora') {
+      // растрёпанная стрижка, козырёк, спортивная куртка, мяч
+      [[-62, 0.12, -2, -72], [-40, 0.12, 8, -50], [-18, 0.115, 16, -30], [4, 0.11, 17, -8], [26, 0.12, 11, 38], [50, 0.12, 5, 62]].forEach((b) => bang(...b));
+      for (let a = 75; a <= 285; a += 17) { const q = a * PI / 180, o = Math.round(a / 17) % 2; H(lock([hp(a, 70, 1.02), hp(a, 32, 1.12), hp(a, 2, 1.2), [Math.sin(q) * (0.5 + o * 0.08), -0.2 - o * 0.06, Math.cos(q) * (0.46 + o * 0.08)]], 0.115, { flat: 0.55 })); }
+      for (const [x, y, z] of [[0.05, 0.62, -0.1], [-0.16, 0.56, -0.16], [0.2, 0.56, -0.18]]) H(lock([[x * 0.5, 0.36, z * 0.5], [x * 0.9, 0.5, z], [x * 1.4, y, z * 1.5]], 0.07));
+      const band = new T.TorusGeometry(HR * 1.13, 0.034, 8, 44); head.add(band, '#ff8a2a', { p: [0, 0.13, -0.03], r: [PI / 2 - 0.28, 0, 0] });
+      head.add(G.heartGeo(0.05, 0.3), '#ffffff', { p: [-0.18, 0.3, 0.36], r: [-0.3, -0.45, 0] });
+      tail.add(lock([[-0.05, 0.02, -0.45], [-0.2, -0.05, -0.56], [-0.3, -0.28, -0.6]], 0.05, { flat: 0.35, tip: 0.7 }), '#ff8a2a').add(lock([[0, 0.02, -0.45], [-0.03, -0.12, -0.58], [-0.08, -0.34, -0.58]], 0.05, { flat: 0.35, tip: 0.7 }), '#ff8a2a');
+      legs('#ffffff', '#ff8a2a', { sockTop: 0.12, sole: '#ffffff' });
+      for (const n of ['legL', 'legR']) part(n).add(cyl(0.1, 0.105, 0.17), '#0f7f9c', { p: [0, -0.06, 0] }).add(cyl(0.085, 0.085, 0.05), '#ff8a2a', { p: [0, -0.25, 0] });
+      torso.add(cyl(0.15, 0.17, 0.14, 24), '#0f7f9c', { p: [0, 0, 0] });
+      chest('#ffffff', 0.155); torso.add(new T.CylinderGeometry(0.162, 0.2, 0.33, 28, 1, true, 0.5, PI * 2 - 1), '#14bfc4', { p: [0, 0.27, 0] });
+      torso.add(new T.TorusGeometry(0.19, 0.022, 8, 28, PI * 2), '#ffffff', { p: [0, 0.11, 0], r: [PI / 2, 0, 0] }).add(new T.TorusGeometry(0.115, 0.04, 8, 20), '#ff8a2a', { p: [0, 0.42, 0], r: [PI / 2, 0, 0] });
+      torso.add(box(0.13, 0.13, 0.01), '#ff8a2a', { p: [0, 0.24, 0.158], r: [-0.05, 0, 0] });
+      arms('#14bfc4', { cuff: '#ffffff', r: 0.064, wide: 1.12 }); for (const n of ['armUL', 'armUR']) part(n).add(cyl(0.07, 0.07, 0.04), '#ffffff', { p: [0, -0.1, 0] });
+      const w = part('weapon'); w.add(ball(0.17, 22, 16), (v) => (Math.abs(v.x) < 0.016 || Math.abs(v.y - 0.16) < 0.016 ? '#7a2a06' : '#ff8a2a'), { p: [0, 0.16, 0] });
+    }
+    if (id === 'kuro') {
+      // колдовская шляпа, повязка, плащ-крылья, посох
+      [[-58, 0.12, -2], [-34, 0.125, 6, -44], [-10, 0.12, 13, -26], [14, 0.12, 9, 6], [38, 0.125, 4, 50], [62, 0.12, -4]].forEach((b) => bang(...b));
+      for (const q of [-1, 1]) H(lock([hp(q * 72, 45), hp(q * 80, 5, 1.14), [q * 0.45, -0.24, 0.12], [q * 0.36, -0.5, 0.2]], 0.1, { flat: 0.55 }));
+      for (let a = 100; a <= 260; a += 20) { const q = a * PI / 180, x = Math.sin(q), z = Math.cos(q), o = a % 40 ? 1 : -1; tail.add(lock([hp(a, 72, 1.0), hp(a, 35, 1.1), hp(a, -2, 1.15), [x * 0.48, -0.34, z * 0.46], [x * 0.58 + o * 0.03, -0.62 - o * 0.05, z * 0.54]], 0.125, { flat: 0.5, bulge: 0.5 }), hairC(-0.62, 0)); }
+      const hat = '#3a1f73', tl = [-0.1, 0, 0.13];
+      head.add(lathe([[0.62, 0], [0.6, 0.035], [0.36, 0.06], [0.01, 0.08]], 40), hat, { p: [0.02, 0.27, -0.03], r: tl }).add(lathe([[0.01, -0.03], [0.6, -0.015], [0.62, 0]], 40), '#26124f', { p: [0.02, 0.27, -0.03], r: tl });
+      head.add(lock([[0.0, 0.26, -0.03], [-0.03, 0.46, -0.05], [-0.05, 0.62, -0.09], [0.02, 0.76, -0.17], [0.2, 0.78, -0.24]], 0.36, { flat: 0.96, start: 1, bulge: 0.02, seg: 18, c: V(0, 0.5, -3) }), hat);
+      head.add(new T.TorusGeometry(0.345, 0.04, 8, 36), '#ffcf3a', { p: [0, 0.345, -0.03], r: [PI / 2 - 0.1, -0.13, 0] });
+      const star5 = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + PI / 2, r = i % 2 ? 0.045 : 0.1; i ? star5.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star5.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+      head.add(new T.ExtrudeGeometry(star5, { depth: 0.03, bevelEnabled: false }), '#ffcf3a', { p: [-0.2, 0.42, 0.29], r: [-0.35, -0.5, 0.2] });
+      legs('#26124f', '#7a4dff', { sockTop: 0.36, sole: '#26124f' });
+      skirt(0.145, 0.28, 0.16, -0.08, '#26124f', 8, 0.02); chest('#ffffff');
+      torso.add(new T.CylinderGeometry(0.155, 0.17, 0.2, 28, 1, true, 0.35, PI * 2 - 0.7), '#26124f', { p: [0, 0.18, 0] });
+      const cape = new T.CylinderGeometry(0.17, 0.43, 0.66, 40, 4, true, PI * 0.5 - 0.2, PI + 0.4), CP = cape.attributes.position;
+      for (let i = 0; i < CP.count; i++) { const y = CP.getY(i), a = Math.atan2(CP.getX(i), CP.getZ(i)); if (y < -0.3) CP.setY(i, y + Math.abs(Math.cos(a * 4)) * 0.1); }
+      cape.computeVertexNormals(); torso.add(cape, '#3a1f73', { p: [0, 0.1, -0.02] });
+      const inC = cape.clone(); inC.scale(0.97, 1, 0.97); const ix = inC.index.array, iN = inC.attributes.normal; for (let i = 0; i < iN.count; i++) iN.setXYZ(i, -iN.getX(i), -iN.getY(i), -iN.getZ(i)); for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } torso.add(inC, '#e8264a', { p: [0, 0.1, -0.02] });
+      torso.add(new T.TorusGeometry(0.135, 0.045, 8, 22), '#3a1f73', { p: [0, 0.42, 0], r: [PI / 2, 0, 0] }).add(ball(0.045, 12, 8), '#e8264a', { p: [0, 0.38, 0.16], s: [1, 1.2, 0.6] });
+      arms('#ffffff', { cuff: '#7a4dff', r: 0.058 }); part('armLR').add(cyl(0.066, 0.066, 0.12), '#f3ecff', { p: [0, -0.08, 0] });
+      const w = part('weapon'); w.add(cyl(0.022, 0.026, 0.86, 10), '#4a2a18', { p: [0, 0.06, 0] }).add(new T.TorusGeometry(0.12, 0.024, 8, 24, PI * 1.5), '#ffcf3a', { p: [0, 0.6, 0], r: [0, 0, -PI * 0.25] }).add(ball(0.08, 16, 12), '#a06bff', { p: [0, 0.6, 0] }).add(ball(0.03, 8, 6), '#ffffff', { p: [-0.03, 0.64, 0.055] });
+    }
     const res = {};
     for (const k in P) res[k] = P[k].build();
     return (geoCache[id] = res);
@@ -442,6 +516,7 @@
 
   // ---------- персонаж ----------
   const olBattle = G.outlineMat(0.016);
+  const HOP = { sora: 1.35 };
   class Actor {
     constructor(id, { outline = olBattle } = {}) {
       this.id = id; this.bear = id === 'bear';
@@ -509,6 +584,7 @@
       J.tail.rotation.z = Math.sin(t * 1.7) * 0.03 + sw * 0.05;
       const pose = this.pose || POSE[this.id];
       const p = pose(t, act);
+      const bounce = HOP[this.id] || 1; if (bounce > 1) this.rig.position.y *= bounce;
       const run = [-sw * 1.0, 0.16, -0.9, sw * 1.0, -0.16, -0.9];
       const hit = act >= 0 ? Math.sin(Math.min(1, act * 1.25) * PI) : 0;
       const mix = (a, b) => a + (b - a) * r;
@@ -530,6 +606,9 @@
     ayame: (t) => ({ both: true, L: [0.1, 0.4, -0.5], R: [0.1, -0.4, -0.5], head: [0.04, 0, 0.13 + s(t * 1.2) * 0.04] }),
     yuki: () => ({ L: [0.05, 0.14, -0.15], R: [-0.3, -0.3, -0.6], head: [0, 0, 0] }),
     midori: (t) => ({ both: true, L: [-0.95, -0.1, -0.9, -0.5], R: [-0.95, 0.1, -0.9, 0.5], head: [0.1, 0, -0.05 + s(t * 2.3) * 0.03] }),
+    reika: (t) => ({ L: [0.15, 0.5, -1.2, -0.9], R: [-0.5, -0.35, -1.0], head: [-0.08, 0, 0.05 + s(t * 1.4) * 0.03] }),
+    sora: (t) => ({ L: [-0.3, 0.45, -1.0], R: [-0.45, -0.3, -1.0 + s(t * 6) * 0.12], head: [0, 0, s(t * 3) * 0.05] }),
+    kuro: (t) => ({ L: [-1.0, -0.15, -1.6, -0.6], R: [-0.35, -0.35, -0.75], head: [0.02, 0, -0.06 + s(t * 1.1) * 0.03] }),
   };
   G.SHOWPOSE = { // меню и экран победы
     akane: (t) => ({ both: true, L: [-0.62, -0.1, -1.55, -1.1], R: [-0.62, 0.1, -1.4, 1.1], head: [-0.05, 0.42 + s(t * 0.7) * 0.06, 0.05], turn: -0.12 }),
@@ -537,6 +616,9 @@
     ayame: (t) => ({ L: [-1.5, -0.25, -1.75, -0.35], R: [-0.05, -0.6, -1.3], w: 0.9, head: [0.06, 0.1, 0.24 + s(t * 0.9) * 0.05], turn: 0.1 }),
     yuki: (t) => ({ L: [0.05, 0.18, -0.2], R: [-0.1, -0.45, -1.4], w: 0.7, head: [0, -0.22 + s(t * 0.5) * 0.05, 0], turn: 0.25 }),
     midori: (t) => ({ L: [-1.05, -0.12, -1.2, -0.6], R: [-1.05, 0.12, -1.2, 0.6], head: [0.14, -0.12, -0.1 + s(t * 1.9) * 0.04], turn: s(t * 1.3) * 0.08 }),
+    reika: (t) => ({ L: [0.35, 0.75, -1.5, -1.2], R: [-0.85, -0.25, -1.75, 0.5], w: 0.35, head: [-0.12, -0.2, -0.1 + s(t * 1.2) * 0.04], turn: 0.15 }),
+    sora: (t) => ({ L: [-0.3, 2.5 + s(t * 6) * 0.12, -0.4], R: [-0.35, -0.55, -1.2], head: [-0.05, 0, 0.1 + s(t * 4) * 0.05], turn: -0.1 }),
+    kuro: (t) => ({ L: [-1.35, -0.3, -1.75, -0.3], R: [-0.15, -0.65, -1.15], w: 0.75, head: [0.05, 0.25, 0.1 + s(t * 0.9) * 0.03], turn: -0.15 }),
   };
   G.Actor = Actor;
 })(window.G);

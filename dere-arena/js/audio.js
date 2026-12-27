@@ -18,7 +18,8 @@
     nextT = ctx.currentTime + 0.1; timer = setInterval(sched, 60);
   };
   A.setOn = (v) => { on = v; if (master) master.gain.setTargetAtTime(v ? 0.55 : 0, ctx.currentTime, 0.05); };
-  A.mode = (m) => { mode = m; step = 0; };
+  let key = 0;
+  A.mode = (m, k = 0) => { mode = m; key = k; step = 0; };
   A.suspend = (v) => { if (ctx) v ? ctx.suspend() : ctx.resume(); };
 
   function tone(type, f0, f1, t, dur, vol, dest = master) {
@@ -46,6 +47,14 @@
     dagger: (t, v) => { for (let i = 0; i < 3; i++) noise(t + i * 0.09, 0.08, 0.35 * v, 4200, 3, 'bandpass', 2200); },
     ice: (t, v) => { tone('sine', 1900, 700, t, 0.18, 0.2 * v); noise(t, 0.1, 0.2 * v, 6500, 2); },
     book: (t, v) => { noise(t, 0.24, 0.3 * v, 500, 1.2, 'bandpass', 1500); },
+    fan: (t, v) => { noise(t, 0.3, 0.35 * v, 1800, 2, 'bandpass', 700); tone('triangle', 900, 620, t, 0.16, 0.14 * v); },
+    ball: (t, v) => { tone('sine', 210, 110, t, 0.13, 0.5 * v); noise(t, 0.05, 0.2 * v, 1200); },
+    bounce: (t, v) => { tone('sine', 330, 170, t, 0.1, 0.45 * v); },
+    orb: (t, v) => { tone('sawtooth', 120, 260, t, 0.28, 0.13 * v); tone('sine', 480, 200, t, 0.3, 0.2 * v); },
+    hole: (t, v) => { tone('sawtooth', 220, 34, t, 1.3, 0.2 * v); noise(t, 1.4, 0.35 * v, 900, 1.4, 'bandpass', 110); },
+    jump: (t, v) => { tone('triangle', 300, 900, t, 0.2, 0.3 * v); noise(t, 0.2, 0.2 * v, 900, 1, 'bandpass', 3000); },
+    reflect: (t, v) => { tone('triangle', 1700, 2300, t, 0.12, 0.22 * v); tone('square', 850, 1150, t, 0.08, 0.06 * v); },
+    gadget: (t, v) => { tone('square', f(76), f(76), t, 0.06, 0.1 * v); tone('square', f(88), f(88), t + 0.05, 0.12, 0.1 * v); },
     hit: (t, v) => { noise(t, 0.08, 0.4 * v, 1500, 0.7, 'bandpass', 500); tone('square', 240, 110, t, 0.07, 0.1 * v); },
     ouch: (t, v) => { noise(t, 0.12, 0.5 * v, 700, 0.7, 'bandpass', 200); tone('square', 170, 70, t, 0.12, 0.16 * v); },
     boom: (t, v) => { noise(t, 0.35, 0.7 * v, 500, 0.6, 'lowpass', 90); tone('sine', 150, 42, t, 0.3, 0.5 * v); },
@@ -89,13 +98,13 @@
   function sched() {
     if (!ctx || ctx.state !== 'running') return;
     if (nextT < ctx.currentTime - 0.5) nextT = ctx.currentTime + 0.05;
-    const fast = mode !== 'menu', sp = 60 / (fast ? 158 : 116) / 2;
+    const fast = mode !== 'menu', sp = 60 / (fast ? 146 : 112) / 2;
     while (nextT < ctx.currentTime + 0.18) {
-      const bar = (step >> 3) % 8, i = step % 8, t = nextT, c = CH[bar];
-      if (i % 2 === 0) tone('triangle', f(ROOT[bar] + (i % 4 ? 12 : 0)), f(ROOT[bar] + (i % 4 ? 12 : 0)), t, sp * 1.7, 0.42, music);
+      const bar = (step >> 3) % 8, i = step % 8, t = nextT, tr = fast ? key : 0, c = CH[bar].map((q) => q + tr), root = ROOT[bar] + tr;
+      if (i % 2 === 0) tone('triangle', f(root + (i % 4 ? 12 : 0)), f(root + (i % 4 ? 12 : 0)), t, sp * 1.7, 0.42, music);
       tone('square', f(c[(i * 2) % 3]), f(c[(i * 2) % 3]), t, sp * 0.8, 0.05, music);
       const n = MEL[bar][i];
-      if (n && (fast || i % 2 === 0)) tone(fast ? 'square' : 'triangle', f(n), f(n), t, sp * (fast ? 1.5 : 2.6), fast ? 0.09 : 0.17, music);
+      if (n && (fast || i % 2 === 0)) tone(fast ? 'square' : 'triangle', f(n + tr), f(n + tr), t, sp * (fast ? 1.5 : 2.6), fast ? 0.09 : 0.17, music);
       if (fast) {
         if (i % 4 === 0) tone('sine', 140, 45, t, 0.13, 0.6, music);
         if (i % 4 === 2) noise(t, 0.12, 0.28, 2200, 0.7, 'bandpass', 1500, music);
